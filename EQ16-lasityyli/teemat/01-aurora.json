@@ -1,0 +1,12 @@
+{
+  "id": "aurora",
+  "jarjestys": 0,
+  "nimi": { "fi": "Revontuli", "en": "Aurora" },
+  "kuvaus": "Oletus. Kylmä syaani + violetti + vaaleanpunainen tummansinisellä.",
+  "tausta": { "ylä": "#070B1C", "ala": "#160A2E" },
+  "korostus": { "pää": "#5EE7FF", "toinen": "#A77BFF", "kolmas": "#FF6FB1" },
+  "värivalot": [ "#22C3FF", "#8A4DFF", "#FF4FA0", "#3D5BFF" ],
+  "käyränLoppu": "#FF4FA0",
+  "ikkuna": { "ylä": "#271D47", "ala": "#120E2A" },
+  "android": { "kotlin": "Themes.AURORA", "kuvake": "ic_launcher_0.xml" }
+}

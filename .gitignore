@@ -1,0 +1,17 @@
+# Salaisuudet: allekirjoitusavaimet ja koneen omat asetukset eivät kuulu versionhallintaan
+android/keystore.properties
+android/local.properties
+*.keystore
+*.jks
+
+# Koneen omat IDE- ja välitiedostot (sisältävät käyttäjätunnuksen polkuja)
+android/.idea/
+android/.gradle/
+android/**/build/
+**/*.user
+**/.vs/
+
+# Käännösten tulokset
+windows/bin/
+windows/obj/
+windows/dist/

@@ -1,0 +1,12 @@
+{
+  "id": "ocean",
+  "jarjestys": 2,
+  "nimi": { "fi": "Meri", "en": "Ocean" },
+  "kuvaus": "Turkoosi + sininen syvänsinisellä.",
+  "tausta": { "ylä": "#03121A", "ala": "#061D33" },
+  "korostus": { "pää": "#4DF0D0", "toinen": "#4D8BFF", "kolmas": "#FF7A9C" },
+  "värivalot": [ "#1FD1C1", "#2A6BFF", "#00A3FF", "#3DFFB0" ],
+  "käyränLoppu": "#00A3FF",
+  "ikkuna": { "ylä": "#102C3D", "ala": "#07161F" },
+  "android": { "kotlin": "Themes.OCEAN", "kuvake": "ic_launcher_2.xml" }
+}

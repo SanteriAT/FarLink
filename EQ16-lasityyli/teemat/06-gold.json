@@ -1,0 +1,12 @@
+{
+  "id": "gold",
+  "jarjestys": 5,
+  "nimi": { "fi": "Kulta", "en": "Gold" },
+  "kuvaus": "Kulta + oranssi tummanruskealla.",
+  "tausta": { "ylä": "#110C04", "ala": "#1F1408" },
+  "korostus": { "pää": "#FFD36E", "toinen": "#FF9E4D", "kolmas": "#FF6F6F" },
+  "värivalot": [ "#FFB800", "#FF7A00", "#FFD84D", "#B86E00" ],
+  "käyränLoppu": "#FFD84D",
+  "ikkuna": { "ylä": "#33260F", "ala": "#1A1208" },
+  "android": { "kotlin": "Themes.GOLD", "kuvake": "ic_launcher_5.xml" }
+}

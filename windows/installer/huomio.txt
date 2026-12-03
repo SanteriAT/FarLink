@@ -1,0 +1,12 @@
+﻿Ennen asennusta
+
+FarLink on tarkoitettu lähiverkon sisäiseen etäkäyttöön. Yhteys muodostetaan suoraan koneiden välillä, ja se sallitaan vain asetettujen IP-osoitteiden välillä.
+
+Virtuaalinäyttö ja ajuri
+Virtuaalinäyttö tarvitsee Parsec Virtual Display Driver -ajurin kohdekoneelle. Ajuri asennetaan erikseen, ja asennus vaatii järjestelmänvalvojan oikeudet. Tämä ajuri on eri asia kuin Parsec-sovellus, eikä Parsec-sovellusta tarvita. Jos käytät kohdekoneen omaa näyttöä, ajuria ei tarvita.
+
+Yhteys lähiverkon ulkopuolelta
+Tämä ohjelma ei tarjoa etäyhteyttä lähiverkon ulkopuolelta. Siihen voit käyttää Parsecia: asenna Parsec kohdekoneelle ja yhdistä siihen Parsecin kautta.
+
+Mikä Parsec on?
+Parsec on etätyöpöytä- ja suoratoistopalvelu, jonka on kehittänyt Parsec Cloud, Inc. Sen avulla voi käyttää tietokonetta matalalla viiveellä. Parsec on oma, erillinen palvelunsa. FarLink ei kilpaile Parsecin kanssa, eikä sen ole tarkoitus korvata Parsecia laajemmassa käytössä. Tämä ohjelma on tehty lähiverkon sisäiseen käyttöön. Parsecin ehdot ja lisätiedot löytyvät osoitteesta parsec.app.

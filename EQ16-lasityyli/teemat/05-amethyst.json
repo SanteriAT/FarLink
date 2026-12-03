@@ -1,0 +1,12 @@
+{
+  "id": "amethyst",
+  "jarjestys": 4,
+  "nimi": { "fi": "Ametisti", "en": "Amethyst" },
+  "kuvaus": "Laventeli + magenta tummanpurppuralla.",
+  "tausta": { "ylä": "#10061C", "ala": "#22082C" },
+  "korostus": { "pää": "#D08CFF", "toinen": "#FF7AD9", "kolmas": "#FF6F8E" },
+  "värivalot": [ "#A04DFF", "#FF4DC4", "#6A4DFF", "#E04DFF" ],
+  "käyränLoppu": "#6A4DFF",
+  "ikkuna": { "ylä": "#2E1640", "ala": "#170A21" },
+  "android": { "kotlin": "Themes.AMETHYST", "kuvake": "ic_launcher_4.xml" }
+}

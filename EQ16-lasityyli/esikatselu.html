@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fi" data-theme="aurora">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EQ16-lasityyli: esikatselu</title>
+<link rel="stylesheet" href="web/glass.css">
+<style>
+  .wrap { max-width: 440px; margin: 0 auto; padding: 14px 16px 12px; min-height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; }
+  main { flex: 1; margin: 16px 0 14px; }
+  .mini { display: flex; gap: 8px; margin-top: 10px; }
+  .mini .chip { flex: 1; }
+  .graph { width: 100%; height: 150px; display: block; margin-top: 12px; }
+  .tabbar { position: sticky; bottom: 12px; }
+  h4 { margin: 18px 0 8px; font: 500 11px var(--font); letter-spacing: .15em; color: var(--text-faint); text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="glass-bg"><i></i><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header>
+    <div class="grow" style="flex:1">
+      <h1 class="app-title">Sovellus</h1>
+      <div class="subtitle">Lasityylin esikatselu</div>
+    </div>
+    <span class="status-chip"><span class="dot ok"></span>Käytössä</span>
+  </header>
+
+  <main class="page" id="page">
+    <div class="card row">
+      <div class="grow">
+        <div class="card-title">Pääkytkin</div>
+        <div class="card-sub">Kortti, jossa otsikko ja kytkin</div>
+      </div>
+      <input type="checkbox" class="toggle" checked>
+    </div>
+
+    <div class="chips" id="chips">
+      <button class="chip selected">Valittu</button><button class="chip">Siru</button><button class="chip">★ Oma</button><button class="chip">Esiasetus</button><button class="chip">Lisää</button>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="card-title">Käyrä</div>
+      <div class="card-sub">Hehkuva liukuväriviiva ja täyttö</div>
+      <svg class="graph" viewBox="0 0 400 150" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="ln" x1="0" x2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset=".5" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--blob2)"/></linearGradient>
+          <linearGradient id="fl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".33"/><stop offset=".6" stop-color="var(--accent2)" stop-opacity=".15"/><stop offset="1" stop-color="var(--accent2)" stop-opacity="0"/></linearGradient>
+          <filter id="glow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <line x1="0" x2="400" y1="75" y2="75" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/>
+        <path d="M0,90 C50,90 60,40 110,45 S170,95 210,85 S280,30 320,40 S380,70 400,65 L400,150 L0,150Z" fill="url(#fl)"/>
+        <path d="M0,90 C50,90 60,40 110,45 S170,95 210,85 S280,30 320,40 S380,70 400,65" fill="none" stroke="url(#ln)" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
+        <circle cx="110" cy="45" r="4.5" fill="#fff"/><circle cx="210" cy="85" r="4.5" fill="#fff"/><circle cx="320" cy="40" r="4.5" fill="#fff"/>
+      </svg>
+      <div class="hint">Ohjeteksti on himmeää ja 12,5 px. Muuttunut arvo näkyy <span class="accent">korostusvärillä</span>.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Säätimet</div>
+      <div class="card-sub">Segmenttivalinta ja liukusäätimet</div>
+      <div class="seg" id="seg"><button class="chip">Pois</button><button class="chip selected">Kevyt</button><button class="chip">Normaali</button><button class="chip">Voimakas</button></div>
+      <div class="slider-row"><span class="label">Basso</span><input class="slider" type="range" min="-6" max="6" value="3" oninput="sv(this)"><span class="value changed">+3 dB</span></div>
+      <div class="slider-row"><span class="label">Diskantti</span><input class="slider" type="range" min="-6" max="6" value="0" oninput="sv(this)"><span class="value">0 dB</span></div>
+      <button class="chip selected btn-primary" onclick="dlg(true)">Pääpainike – avaa ikkuna</button>
+      <div class="mini"><button class="chip btn-small">Käytä</button><button class="chip btn-small">Nimeä</button><button class="chip btn-small">Poista</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tila</div>
+      <div class="row" style="margin-top:12px"><span class="dot ok"></span><span>Käytössä</span></div>
+      <div class="row" style="margin-top:6px"><span class="dot warn"></span><span>Odottaa</span></div>
+      <div class="row" style="margin-top:6px"><span class="dot error"></span><span>Virhe</span></div>
+      <div class="row" style="margin-top:6px"><span class="dot"></span><span class="dim">Pysäytetty</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="font-size:16px">Väriteema</div>
+      <div class="themes" id="themes"></div>
+    </div>
+
+    <button class="btn-danger">Vaarallinen toiminto</button>
+  </main>
+
+  <nav class="tabbar" id="tabs"></nav>
+</div>
+
+<div class="dialog-backdrop" id="dialog" hidden onclick="if(event.target===this)dlg(false)">
+  <div class="dialog">
+    <h3>Nimeä tulos</h3>
+    <p>Enintään 40 merkkiä</p>
+    <input class="field" value="Olohuone" placeholder="Nimi">
+    <div class="actions"><button class="chip" onclick="dlg(false)">Peruuta</button><button class="chip selected" onclick="dlg(false)">Tallenna</button></div>
+  </div>
+</div>
+
+<script>
+const THEMES = [
+  ["aurora","Revontuli","#070B1C","#160A2E","#5EE7FF","#A77BFF","#FF4FA0"],
+  ["sunset","Auringonlasku","#170809","#2A0E1E","#FFB45E","#FF5E8A","#B13DFF"],
+  ["ocean","Meri","#03121A","#061D33","#4DF0D0","#4D8BFF","#00A3FF"],
+  ["forest","Metsä","#05130C","#0E2016","#7CF29C","#3DD6C8","#B8E62E"],
+  ["amethyst","Ametisti","#10061C","#22082C","#D08CFF","#FF7AD9","#6A4DFF"],
+  ["gold","Kulta","#110C04","#1F1408","#FFD36E","#FF9E4D","#FFD84D"],
+  ["graphite","Grafiitti","#0A0B0F","#17191F","#E4E8F0","#98A3B8","#8A93A6"],
+];
+const root = document.documentElement;
+function drawThemes() {
+  const cur = root.dataset.theme, el = document.getElementById("themes");
+  el.innerHTML = "";
+  for (const [id, name, t, b, a1, a2, a3] of THEMES) {
+    const s = document.createElement("button");
+    s.className = "swatch" + (id === cur ? " selected" : "");
+    s.innerHTML = `<b style="background:linear-gradient(135deg,${t},${b})"><i style="background:linear-gradient(135deg,${a1},${a2},${a3})"></i></b>${name}`;
+    s.onclick = () => { root.dataset.theme = id; drawThemes(); };
+    el.appendChild(s);
+  }
+}
+drawThemes();
+
+const ICONS = {
+  eq: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+  list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+  mic: "M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
+  vol: "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z",
+  set: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z",
+};
+const TABS = [["eq","Pää"],["list","Lista"],["mic","Mittaus"],["vol","Ääni"],["set","Asetukset"]];
+const tabs = document.getElementById("tabs");
+TABS.forEach(([ic, name], i) => {
+  const t = document.createElement("div");
+  t.className = "tab" + (i === 0 ? " selected" : "");
+  t.innerHTML = `<svg viewBox="0 0 24 24"><path d="${ICONS[ic]}"/></svg>${name}`;
+  t.onclick = () => {
+    tabs.querySelectorAll(".tab").forEach(x => x.classList.remove("selected"));
+    t.classList.add("selected");
+    const p = document.getElementById("page"); p.classList.remove("page"); void p.offsetWidth; p.classList.add("page");
+  };
+  tabs.appendChild(t);
+});
+
+function single(id) {
+  const el = document.getElementById(id);
+  el.addEventListener("click", e => {
+    if (!e.target.classList.contains("chip")) return;
+    el.querySelectorAll(".chip").forEach(c => c.classList.remove("selected"));
+    e.target.classList.add("selected");
+  });
+}
+single("chips"); single("seg");
+function sv(r) {
+  const v = +r.value, o = r.nextElementSibling;
+  o.textContent = (v > 0 ? "+" : "") + v + " dB";
+  o.classList.toggle("changed", v !== 0);
+}
+function dlg(on) { document.getElementById("dialog").hidden = !on; }
+</script>
+</body>
+</html>

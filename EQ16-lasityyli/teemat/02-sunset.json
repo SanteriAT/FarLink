@@ -1,0 +1,12 @@
+{
+  "id": "sunset",
+  "jarjestys": 1,
+  "nimi": { "fi": "Auringonlasku", "en": "Sunset" },
+  "kuvaus": "Lämmin oranssi + korallinpunainen viininpunaisella.",
+  "tausta": { "ylä": "#170809", "ala": "#2A0E1E" },
+  "korostus": { "pää": "#FFB45E", "toinen": "#FF5E8A", "kolmas": "#FF7A59" },
+  "värivalot": [ "#FF8A3D", "#FF3D6E", "#B13DFF", "#FF5A2E" ],
+  "käyränLoppu": "#B13DFF",
+  "ikkuna": { "ylä": "#3A1A24", "ala": "#1E0B12" },
+  "android": { "kotlin": "Themes.SUNSET", "kuvake": "ic_launcher_1.xml" }
+}

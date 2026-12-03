@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luotu: tools/gen_icons.ps1 (Revontuli) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- lasikortti -->
+    <path android:pathData="M43,28h22a15,15 0 0,1 15,15v22a15,15 0 0,1 -15,15h-22a15,15 0 0,1 -15,-15v-22a15,15 0 0,1 15,-15z"
+        android:strokeWidth="1.2" android:strokeColor="#59FFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="28" android:startY="28" android:endX="80" android:endY="80"
+                android:startColor="#38FFFFFF" android:endColor="#0DFFFFFF" />
+        </aapt:attr>
+    </path>
+    <!-- nollaviiva -->
+    <path android:pathData="M34,54h40" android:strokeWidth="0.8" android:strokeColor="#40FFFFFF" />
+    <!-- hehku -->
+    <path android:pathData="M34,62 C39,62 40,48 45.5,48 C50,48 51,57 55,57 C59.5,57 61,42 66.5,42 C70.5,42 71.5,51 74,51" android:strokeWidth="9" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:strokeColor="#405EE7FF" />
+    <!-- käyrä -->
+    <path android:pathData="M34,62 C39,62 40,48 45.5,48 C50,48 51,57 55,57 C59.5,57 61,42 66.5,42 C70.5,42 71.5,51 74,51" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="34" android:startY="0" android:endX="74" android:endY="0">
+                <item android:offset="0" android:color="#FF5EE7FF" />
+                <item android:offset="0.55" android:color="#FFA77BFF" />
+                <item android:offset="1" android:color="#FFFF4FA0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M42.7,48 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M52.2,57 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M63.7,42 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+</vector>

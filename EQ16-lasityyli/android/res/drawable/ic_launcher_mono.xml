@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Luotu: tools/gen_icons.ps1 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M34,62 C39,62 40,48 45.5,48 C50,48 51,57 55,57 C59.5,57 61,42 66.5,42 C70.5,42 71.5,51 74,51" android:strokeWidth="4.6" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:strokeColor="#FF000000" />
+    <path android:fillColor="#FF000000" android:pathData="M42.3,48 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#FF000000" android:pathData="M51.8,57 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+    <path android:fillColor="#FF000000" android:pathData="M63.3,42 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" />
+</vector>

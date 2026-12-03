@@ -1,0 +1,12 @@
+{
+  "id": "forest",
+  "jarjestys": 3,
+  "nimi": { "fi": "Metsä", "en": "Forest" },
+  "kuvaus": "Vaaleanvihreä + sinivihreä tummanvihreällä.",
+  "tausta": { "ylä": "#05130C", "ala": "#0E2016" },
+  "korostus": { "pää": "#7CF29C", "toinen": "#3DD6C8", "kolmas": "#FF8A6B" },
+  "värivalot": [ "#2EE68A", "#1F9F7A", "#B8E62E", "#2E8AE6" ],
+  "käyränLoppu": "#B8E62E",
+  "ikkuna": { "ylä": "#16301F", "ala": "#0A1710" },
+  "android": { "kotlin": "Themes.FOREST", "kuvake": "ic_launcher_3.xml" }
+}

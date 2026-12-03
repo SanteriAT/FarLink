@@ -1,0 +1,186 @@
+/*
+ * EQ16-lasityyli verkkoon. Sama ulkoasu kuin Android-versiossa (android/ui).
+ * Teema valitaan juurielementin attribuutilla: <html data-theme="aurora">.
+ * Teemat: aurora, sunset, ocean, forest, amethyst, gold, graphite (../teemat/*.json).
+ */
+
+/* ------------------------------------------------------------- teemat (vaihtuvat) */
+:root, [data-theme="aurora"] {
+  --bg-top: #070B1C; --bg-bottom: #160A2E;
+  --accent: #5EE7FF; --accent2: #A77BFF; --accent3: #FF6FB1;
+  --blob0: #22C3FF; --blob1: #8A4DFF; --blob2: #FF4FA0; --blob3: #3D5BFF;
+  --dialog-top: #271D47; --dialog-bottom: #120E2A;
+}
+[data-theme="sunset"] {
+  --bg-top: #170809; --bg-bottom: #2A0E1E;
+  --accent: #FFB45E; --accent2: #FF5E8A; --accent3: #FF7A59;
+  --blob0: #FF8A3D; --blob1: #FF3D6E; --blob2: #B13DFF; --blob3: #FF5A2E;
+  --dialog-top: #3A1A24; --dialog-bottom: #1E0B12;
+}
+[data-theme="ocean"] {
+  --bg-top: #03121A; --bg-bottom: #061D33;
+  --accent: #4DF0D0; --accent2: #4D8BFF; --accent3: #FF7A9C;
+  --blob0: #1FD1C1; --blob1: #2A6BFF; --blob2: #00A3FF; --blob3: #3DFFB0;
+  --dialog-top: #102C3D; --dialog-bottom: #07161F;
+}
+[data-theme="forest"] {
+  --bg-top: #05130C; --bg-bottom: #0E2016;
+  --accent: #7CF29C; --accent2: #3DD6C8; --accent3: #FF8A6B;
+  --blob0: #2EE68A; --blob1: #1F9F7A; --blob2: #B8E62E; --blob3: #2E8AE6;
+  --dialog-top: #16301F; --dialog-bottom: #0A1710;
+}
+[data-theme="amethyst"] {
+  --bg-top: #10061C; --bg-bottom: #22082C;
+  --accent: #D08CFF; --accent2: #FF7AD9; --accent3: #FF6F8E;
+  --blob0: #A04DFF; --blob1: #FF4DC4; --blob2: #6A4DFF; --blob3: #E04DFF;
+  --dialog-top: #2E1640; --dialog-bottom: #170A21;
+}
+[data-theme="gold"] {
+  --bg-top: #110C04; --bg-bottom: #1F1408;
+  --accent: #FFD36E; --accent2: #FF9E4D; --accent3: #FF6F6F;
+  --blob0: #FFB800; --blob1: #FF7A00; --blob2: #FFD84D; --blob3: #B86E00;
+  --dialog-top: #33260F; --dialog-bottom: #1A1208;
+}
+[data-theme="graphite"] {
+  --bg-top: #0A0B0F; --bg-bottom: #17191F;
+  --accent: #E4E8F0; --accent2: #98A3B8; --accent3: #FF7A85;
+  --blob0: #6B7488; --blob1: #3A4255; --blob2: #8A93A6; --blob3: #4A5368;
+  --dialog-top: #262A33; --dialog-bottom: #14161B;
+}
+
+/* ------------------------------------------------------------- vakiot (eivät vaihdu) */
+:root {
+  --text: #FFFFFF;
+  --text-dim: rgba(255,255,255,.70);
+  --text-faint: rgba(255,255,255,.40);
+  --glass-hi: rgba(255,255,255,.18);
+  --glass-lo: rgba(255,255,255,.05);
+  --glass-stroke: rgba(255,255,255,.20);
+  --on-accent: #0A0E1F;
+  --ok: #4CE3A0; --warn: #FFC857; --error: #FF6F7D;
+  --r-card: 26px; --r-chip: 20px; --r-dialog: 28px; --r-tabbar: 30px; --r-tab: 24px; --r-field: 14px;
+  --font: "Roboto", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: var(--font); color: var(--text);
+  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom)) fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------- tausta: leijuvat värivalot */
+.glass-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom)); }
+.glass-bg i { position: absolute; border-radius: 50%; width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax;
+  animation: drift 60s ease-in-out infinite alternate; }
+.glass-bg i:nth-child(1) { left: 10%; top: 10%; width: 170vw; height: 170vw; margin: -85vw 0 0 -85vw;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--blob0) 55%, transparent), color-mix(in srgb, var(--blob0) 18%, transparent) 45%, transparent); }
+.glass-bg i:nth-child(2) { left: 95%; top: 38%; width: 180vw; height: 180vw; margin: -90vw 0 0 -90vw; animation-duration: 78s; animation-delay: -20s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--blob1) 55%, transparent), color-mix(in srgb, var(--blob1) 18%, transparent) 45%, transparent); }
+.glass-bg i:nth-child(3) { left: 20%; top: 80%; width: 150vw; height: 150vw; margin: -75vw 0 0 -75vw; animation-duration: 70s; animation-delay: -40s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--blob2) 55%, transparent), color-mix(in srgb, var(--blob2) 18%, transparent) 45%, transparent); }
+.glass-bg i:nth-child(4) { left: 90%; top: 98%; width: 140vw; height: 140vw; margin: -70vw 0 0 -70vw; animation-duration: 90s; animation-delay: -10s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--blob3) 55%, transparent), color-mix(in srgb, var(--blob3) 18%, transparent) 45%, transparent); }
+@keyframes drift { from { transform: translate(-12%, -7%); } to { transform: translate(12%, 7%); } }
+@media (prefers-reduced-motion: reduce) { .glass-bg i { animation: none; } }
+
+/* ------------------------------------------------------------- lasipinta */
+.glass { background: linear-gradient(135deg, var(--glass-hi), var(--glass-lo)); border: 1px solid var(--glass-stroke); }
+
+/* ------------------------------------------------------------- teksti */
+.app-title { font-size: 30px; font-weight: 500; letter-spacing: .04em; margin: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.subtitle { font-size: 13px; color: var(--text-dim); }
+.dim { color: var(--text-dim); } .faint { color: var(--text-faint); } .accent { color: var(--accent); }
+.hint { font-size: 12.5px; color: var(--text-dim); line-height: 1.35; margin-top: 10px; }
+
+/* ------------------------------------------------------------- kortti */
+.card { background: linear-gradient(135deg, var(--glass-hi), var(--glass-lo)); border: 1px solid var(--glass-stroke);
+  border-radius: var(--r-card); padding: 18px 20px; margin-bottom: 12px; }
+.card-title { font-size: 17px; font-weight: 500; margin: 0; }
+.card-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
+.row { display: flex; align-items: center; gap: 12px; }
+.row > .grow { flex: 1; min-width: 0; }
+
+/* ------------------------------------------------------------- sirut ja painikkeet */
+.chip { font: 500 13px var(--font); color: var(--text); padding: 9px 16px; border-radius: var(--r-chip); cursor: pointer;
+  background: linear-gradient(135deg, var(--glass-hi), var(--glass-lo)); border: 1px solid var(--glass-stroke);
+  white-space: nowrap; transition: filter .15s; }
+.chip:hover { filter: brightness(1.15); }
+.chip:active { filter: brightness(1.3); }
+.chip.selected, .btn-primary { color: var(--on-accent); border-color: transparent;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 85%, transparent), color-mix(in srgb, var(--accent2) 85%, transparent)); }
+.btn-primary { display: block; width: 100%; text-align: center; padding: 12px 8px; margin-top: 14px; }
+.btn-small { font-size: 12.5px; padding: 8px 6px; text-align: center; }
+.btn-danger { display: block; width: 100%; text-align: center; font: 500 15px var(--font); color: var(--text); padding: 16px; cursor: pointer;
+  border-radius: var(--r-card); border: 1px solid color-mix(in srgb, var(--accent3) 40%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent3) 25%, transparent), color-mix(in srgb, var(--accent3) 10%, transparent)); }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.seg { display: flex; gap: 6px; margin-top: 14px; }
+.seg .chip { flex: 1; text-align: center; padding: 10px 4px; }
+
+/* ------------------------------------------------------------- kytkin (56 × 34) */
+.toggle { appearance: none; width: 56px; height: 34px; margin: 0; flex: none; position: relative; cursor: pointer;
+  border-radius: 15px; border: 2px solid transparent; background-clip: padding-box; }
+.toggle::before { content: ""; position: absolute; inset: 0; border-radius: 15px; background: rgba(255,255,255,.15);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); transition: background .22s; }
+.toggle:checked::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.toggle::after { content: ""; position: absolute; top: 3.5px; left: 3.5px; width: 23px; height: 23px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); transition: transform .22s cubic-bezier(.2,.8,.3,1); }
+.toggle:checked::after { transform: translateX(22px); }
+
+/* ------------------------------------------------------------- liukusäädin */
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; }
+.slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.slider::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #fff; }
+.slider::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
+.slider-row { display: grid; grid-template-columns: 84px 1fr 64px; align-items: center; margin-top: 12px; }
+.slider-row .label { font-size: 14px; font-weight: 500; }
+.slider-row .value { font-size: 13.5px; color: var(--text-dim); text-align: right; }
+.slider-row .value.changed { color: var(--accent); }
+
+/* ------------------------------------------------------------- tilapiste ja -siru */
+.dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.5); flex: none; }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.error { background: var(--error); }
+.status-chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 12px; border-radius: 18px;
+  font: 500 12px var(--font); background: linear-gradient(135deg, var(--glass-hi), var(--glass-lo)); border: 1px solid var(--glass-stroke); }
+
+/* ------------------------------------------------------------- tekstikenttä */
+.field { width: 100%; font: 16px var(--font); color: var(--text); padding: 12px 14px; border-radius: var(--r-field); outline: none;
+  background: linear-gradient(135deg, rgba(0,0,0,.20), rgba(0,0,0,.10)); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.field::placeholder { color: var(--text-faint); }
+
+/* ------------------------------------------------------------- ikkuna */
+.dialog-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 10; }
+.dialog-backdrop[hidden] { display: none; }
+.dialog { width: min(88vw, 420px); border-radius: var(--r-dialog); padding: 22px 22px 18px; border: 1px solid rgba(255,255,255,.30);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dialog-top) 95%, transparent), color-mix(in srgb, var(--dialog-bottom) 95%, transparent)); }
+.dialog h3 { font-size: 18px; font-weight: 500; margin: 0; }
+.dialog p { font-size: 13px; color: var(--text-dim); margin: 6px 0 0; }
+.dialog .field { margin-top: 16px; }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+/* ------------------------------------------------------------- alavälilehdet */
+.tabbar { display: flex; padding: 6px; border-radius: var(--r-tabbar); box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  background: linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.08)); border: 1px solid var(--glass-stroke); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 7px; border-radius: var(--r-tab);
+  font: 500 11px var(--font); color: var(--text-dim); cursor: pointer; border: 1px solid transparent; }
+.tab svg { width: 22px; height: 22px; fill: currentColor; }
+.tab.selected { color: var(--text); background: linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.08)); border-color: rgba(255,255,255,.15); }
+.tab.selected svg { fill: var(--accent); }
+
+/* ------------------------------------------------------------- sivun vaihto */
+.page { animation: page-in .26s cubic-bezier(.2,.8,.3,1); }
+@keyframes page-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------- teemavalitsin */
+.themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 0; margin-top: 12px; }
+.swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; color: var(--text-dim); background: none; border: 0; }
+.swatch b { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; }
+.swatch b i { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); }
+.swatch.selected { color: var(--text); font-weight: 500; }
+.swatch.selected b i { width: 48px; height: 48px; border: 3px solid #fff; }

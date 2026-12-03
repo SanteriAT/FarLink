@@ -1,0 +1,12 @@
+{
+  "id": "graphite",
+  "jarjestys": 6,
+  "nimi": { "fi": "Grafiitti", "en": "Graphite" },
+  "kuvaus": "Lähes väritön: vaaleanharmaa + teräksensininen hiilenmustalla. Asiallisin.",
+  "tausta": { "ylä": "#0A0B0F", "ala": "#17191F" },
+  "korostus": { "pää": "#E4E8F0", "toinen": "#98A3B8", "kolmas": "#FF7A85" },
+  "värivalot": [ "#6B7488", "#3A4255", "#8A93A6", "#4A5368" ],
+  "käyränLoppu": "#8A93A6",
+  "ikkuna": { "ylä": "#262A33", "ala": "#14161B" },
+  "android": { "kotlin": "Themes.GRAPHITE", "kuvake": "ic_launcher_6.xml" }
+}
