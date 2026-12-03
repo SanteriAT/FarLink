@@ -66,6 +66,31 @@ public sealed class HostServer
         StateChanged?.Invoke();
     }
 
+    /// <summary>
+    /// Ottaa uudet asetukset käyttöön (palvelutila: ohjelma tallensi asetukset). Käynnissä olevat istunnot
+    /// jatkuvat, ellei kuunteluosoite tai portti muutu. Heittää poikkeuksen, jos palvelinta ei voi käyttää.
+    /// </summary>
+    public void Reconfigure(ServerSettings settings)
+    {
+        if (!Running) { Start(settings); return; }
+        if (settings.ListenAddress != cfg.ListenAddress || settings.Port != cfg.Port || settings.Password is null)
+        {
+            Stop();
+            Start(settings);
+            return;
+        }
+        var r = IpRules.Parse(settings.Rules);
+        if (r.Count == 0)
+        {
+            Stop();
+            throw new InvalidOperationException(Loc.T("Saapuvia IP-sääntöjä ei ole, joten kaikki yhteydet estettäisiin. Lisää sääntö Säännöt-välilehdellä."));
+        }
+        cfg = settings;
+        rules = r;
+        L(Loc.T("Asetukset päivitetty"));
+        foreach (var rule in r) L(Loc.F("Sallittu: {0}", rule));
+    }
+
     public void UpdateRules(IEnumerable<RuleEntry> entries)
     {
         try { rules = IpRules.Parse(entries); L(Loc.T("Saapuvat säännöt päivitetty")); }
@@ -350,6 +375,7 @@ internal sealed class HostSession(HostServer server, SslStream ssl, Sender sende
 
     public void Run()
     {
+        InputDesktop.Sync(); // palvelutila: näyttötilan muutokset ja syöte näkyvälle työpöydälle
         if (physical)
         {
             Rect = physRect ?? Displays.Primary();
@@ -459,15 +485,22 @@ internal sealed class HostSession(HostServer server, SslStream ssl, Sender sende
     /// <summary>Yhteensopiva kuvavirta (Python-asiakas): koko kuva JPEG-muodossa aina, kun se muuttuu.</summary>
     private void CaptureLoop()
     {
+        ScreenCapture? cap = null;
         try
         {
-            using var cap = new ScreenCapture();
+            InputDesktop.Sync();
+            cap = new ScreenCapture();
             byte[] prev = [];
             var sw = Stopwatch.StartNew();
             double lastSent = -10, lastRectCheck = 0;
             while (!stop)
             {
                 double t0 = sw.Elapsed.TotalSeconds;
+                if (InputDesktop.SyncThrottled())
+                {
+                    cap.Dispose(); // näyttölaite kuuluu edelliselle työpöydälle
+                    cap = new ScreenCapture();
+                }
                 if (display != null && t0 - lastRectCheck > 2)
                 {
                     lastRectCheck = t0;
@@ -499,6 +532,7 @@ internal sealed class HostSession(HostServer server, SslStream ssl, Sender sende
         }
         finally
         {
+            cap?.Dispose();
             Stop();
         }
     }

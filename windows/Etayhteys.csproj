@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>FarLink</Product>
-    <Version>2.15.9</Version>
+    <Version>2.16.0</Version>
     <Copyright>© 2026</Copyright>
     <SatelliteResourceLanguages>fi</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>

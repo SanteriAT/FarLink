@@ -78,8 +78,16 @@ internal sealed unsafe class TileStreamer(
                         sender.SendJson(new JsonObject { ["type"] = "resize", ["width"] = nr.W, ["height"] = nr.H });
                     }
                 }
+                // palvelutila: kirjautumisruutu, lukitusnäyttö ja UAC-kehote ovat omalla työpöydällään
+                if (InputDesktop.SyncThrottled())
+                {
+                    server.L(Loc.F("Työpöytä vaihtui: {0}", InputDesktop.CurrentInputName() ?? "?"));
+                    src?.Dispose(); src = null;
+                    failures = 0;
+                }
                 if (src == null)
                 {
+                    if (InputDesktop.Sync()) failures = 0;
                     src = Open(rect(), ref failures);
                     if (src == null) { Thread.Sleep(200); continue; }
                     grid = new TileGrid(src.Width, src.Height);

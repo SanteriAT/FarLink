@@ -12,6 +12,15 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.16.0 – 03.12.2026
+- **Windows-palvelu (kuten Parsec).** Palvelin-välilehdellä on uusi Windows-palvelu-kortti, ja asennusohjelmassa on vastaava valinta. Palvelu käynnistyy koneen mukana LocalSystem-tilissä. Se käynnistää palvelinprosessin (`FarLink.exe --agentti`) aktiiviseen konsoli-istuntoon SYSTEM-oikeuksin. Näin yhteyden voi ottaa jo ennen kirjautumista, ja kirjautumisruutu, lukitusnäyttö ja UAC-kehotteet näkyvät etänä ja niitä voi ohjata.
+- Kaappaus ja syöte seuraavat syötetyöpöytää (Default ↔ Winlogon). DXGI-kaappaus luodaan uudelleen, kun työpöytä vaihtuu.
+- Kun käyttäjä kirjautuu ulos tai vaihtaa käyttäjää, palvelu siirtää palvelinprosessin uuteen konsoli-istuntoon. Kaatunut prosessi käynnistetään uudelleen, ja odotusaika pitenee, jos se kaatuu toistuvasti.
+- Ctrl+Alt+Del: etäikkunan työkalupalkissa on uusi painike, ja Ctrl+Alt+End toimii samoin. Palvelutilassa näppäinyhdistelmä lähetetään SendSAS-kutsulla. Asennus asettaa käytännön `SoftwareSASGeneration = 1`, jos ylläpitäjä ei ole asettanut sitä itse.
+- Palvelu käyttää asentajan asetuksia (`%APPDATA%\FarLink`: salasana, säännöt ja varmenne). Muutokset tulevat voimaan heti tallennettaessa, eikä käynnissä olevia istuntoja katkaista, ellei portti tai kuunteluosoite muutu. Vastaanotetut tiedostot menevät asentajan kansioon `Tiedostot\FarLink Transfer`.
+- Kun palvelu on käynnissä, ohjelman oma palvelin ei käynnisty, koska portti on palvelun käytössä. Palvelin-välilehti näyttää silloin palvelun lokin (`palvelu.log`).
+- Komentorivi järjestelmänvalvojana: `FarLink.exe --asenna-palvelu [--data <kansio>] [--saapuneet <kansio>]` ja `FarLink.exe --poista-palvelu [--pakota]`. Version asennuksen poisto poistaa palvelun vain, jos palvelu kuuluu siihen versioon.
+
 ## 2.15.9 – 03.12.2026
 - Palvelimen Asetukset-kohtaan tuli "Käynnistä korotettuna kirjautuessa" -kytkin. Se luo ajastetun tehtävän (korkeimmat oikeudet), joka käynnistää ohjelman kirjautumisen yhteydessä ilman UAC-kehotteita. Tehtävän luominen ja poistaminen vaatii kerran järjestelmänvalvojan hyväksynnän.
 

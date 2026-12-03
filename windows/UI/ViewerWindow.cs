@@ -88,6 +88,7 @@ public sealed class ViewerWindow : Window
         bar.Children.Add(Ui.Dot(Glass.Ok).M(2, 0, 10, 0));
         bar.Children.Add(info.M(0, 0, 14, 0));
         bar.Children.Add(note);
+        bar.Children.Add(Ui.Small("Ctrl+Alt+Del", SendCtrlAltDel).M(0, 0, 6, 0));
         bar.Children.Add(Ui.Small("Lähetä tiedosto…", PickAndSend).M(0, 0, 6, 0));
         bar.Children.Add(Ui.Small("Koko näyttö  F11", ToggleFullscreen).M(0, 0, 6, 0));
         bar.Children.Add(Ui.Small("Katkaise", Close, danger: true));
@@ -488,6 +489,17 @@ public sealed class ViewerWindow : Window
         if (closed || reconnecting) return;
         if (down) downKeys.Add(vk); else downKeys.Remove(vk);
         Send(new JsonObject { ["type"] = "key", ["vk"] = vk, ["down"] = down });
+    }
+
+    /// <summary>
+    /// Ctrl+Alt+Del etäkoneelle (oma Ctrl+Alt+Del jää Windowsille). Toimii, kun kohdekone ajaa FarLink-palvelua:
+    /// palvelu avaa kirjautumisruudun tai suojausvalikon. Myös Ctrl+Alt+End toimii samoin.
+    /// </summary>
+    private void SendCtrlAltDel()
+    {
+        if (closed || reconnecting) return;
+        foreach (var (vk, down) in new[] { (0x11, true), (0x12, true), (0x2E, true), (0x2E, false), (0x12, false), (0x11, false) })
+            Send(new JsonObject { ["type"] = "key", ["vk"] = vk, ["down"] = down });
     }
 
     private void ReleaseKeys()

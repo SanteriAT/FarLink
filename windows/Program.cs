@@ -14,6 +14,19 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Palvelutila: asetuskansio ja vastaanotettujen tiedostojen kansio annetaan komentorivillä,
+        // koska palvelu ajetaan SYSTEM-tilissä. Asetetaan ennen kuin Store-luokkaa käytetään.
+        if (Arg(args, "--data") is { } data) Environment.SetEnvironmentVariable("ETAYHTEYS_DATA", data);
+        if (Arg(args, "--saapuneet") is { } inbox) Environment.SetEnvironmentVariable("ETAYHTEYS_INBOX", inbox);
+        if (Arg(args, "--kieli") is { } lang && Loc.IsSupported(lang)) Loc.Lang = lang;
+        if (args.Contains("--asenna-palvelu") || args.Contains("--poista-palvelu")) return WinService.RunCommand(args);
+        if (args.Contains("--palvelu"))
+        {
+            Directory.CreateDirectory(Store.DataDir);
+            return WinService.RunService();
+        }
+        if (args.Contains("--agentti")) return RunAgent();
+
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         app.DispatcherUnhandledException += (_, e) =>
         {
@@ -39,6 +52,27 @@ public static class Program
         // --pienennetty (automaattinen käynnistys): suoraan ilmoitusalueelle, jos se on käytössä
         if (!(args.Contains("--pienennetty") && ui.CloseToTray)) window.Show();
         return app.Run();
+    }
+
+    /// <summary>Palvelun käynnistämä palvelinprosessi: ei ikkunoita eikä viesti-ikkunoita (SYSTEM-tili).</summary>
+    private static int RunAgent()
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.DispatcherUnhandledException += (_, e) =>
+        {
+            ServiceLog.Write(Loc.F("Virhe: {0}", e.Exception));
+            e.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => ServiceLog.Write(Loc.F("Kaatuminen: {0}", e.ExceptionObject));
+        Directory.CreateDirectory(Store.DataDir);
+        return ServiceAgent.Run(app);
+    }
+
+    /// <summary>Komentorivin arvo: Arg(args, "--data") palauttaa --data-valitsinta seuraavan arvon.</summary>
+    public static string? Arg(string[] args, string name)
+    {
+        int i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
     private static Mutex? instanceMutex;
