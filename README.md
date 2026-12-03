@@ -39,6 +39,7 @@ FarLink voi toimia Windows-palveluna kuten Parsec. Silloin etäyhteys toimii jo 
 - **Toiminta:** palvelu `FarLink` käynnistyy koneen mukana LocalSystem-tilissä. Se käynnistää palvelinprosessin aktiiviseen konsoli-istuntoon SYSTEM-oikeuksin ja siirtää sen uuteen istuntoon, kun käyttäjä kirjautuu ulos tai vaihtaa käyttäjää. Kaappaus ja syöte seuraavat näkyvää työpöytää: kirjautumisruutu, lukitusnäyttö ja UAC-kehotteet näkyvät ja niitä voi ohjata. Myös järjestelmänvalvojana ajetut ikkunat toimivat.
 - **Ctrl+Alt+Del:** käytä etäikkunan työkalupalkin *Ctrl+Alt+Del*-painiketta tai paina Ctrl+Alt+End.
 - **Asetukset:** palvelu käyttää palvelun asentaneen käyttäjän asetuksia (`%APPDATA%\FarLink`). Salasanan, sääntöjen ja portin muutokset tulevat voimaan heti. Varmenne on sama kuin ennen, joten asiakkaiden tallentamat sormenjäljet kelpaavat edelleen.
+- Palvelu luo itse palomuurisäännön `FarLink-palvelu`, joka sallii vain IP-sääntöjen osoitteet palvelun porttiin, ja päivittää sen asetusten muuttuessa.
 - Kun palvelu on käynnissä, ohjelman oma palvelin ei käynnisty. Tapahtumat kirjataan tiedostoon `%APPDATA%\FarLink\palvelu.log`, ja ne näkyvät myös Palvelin-välilehdellä.
 - Palvelu ajaa ohjelmaa SYSTEM-oikeuksin. Asenna FarLink siksi asennusohjelmalla Program Filesiin, jotta muut kuin järjestelmänvalvojat eivät voi vaihtaa ohjelmatiedostoa.
 - Komentorivi järjestelmänvalvojana: `FarLink.exe --asenna-palvelu` ja `FarLink.exe --poista-palvelu --pakota`.

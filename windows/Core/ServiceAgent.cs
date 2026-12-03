@@ -60,7 +60,10 @@ public static class ServiceAgent
     /// <summary>Lataa asetukset ja käynnistää palvelimen tai päivittää sen asetukset.</summary>
     private static void Apply(HostServer host)
     {
-        try { host.Reconfigure(ServerSettings.Load()); }
-        catch (Exception e) { ServiceLog.Write(Loc.F("Palvelin ei ole käytössä: {0}", e.Message)); }
+        var settings = ServerSettings.Load();
+        try { host.Reconfigure(settings); }
+        catch (Exception e) { ServiceLog.Write(Loc.F("Palvelin ei ole käytössä: {0}", e.Message)); return; }
+        // palvelun oma palomuurisääntö: versiokohtainen sääntö ei koske tätä ohjelmatiedostoa
+        Firewall.SyncServiceRule(settings, ServiceLog.Write);
     }
 }

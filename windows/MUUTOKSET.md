@@ -12,6 +12,9 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.16.2 – 03.12.2026
+- Korjaus (palvelutila): kohdekone ei vastannut, kun palvelu siirtyi uuteen versioon. Palomuurisääntö on versiokohtainen ja koskee vain kyseisen version ohjelmatiedostoa, joten uuden version yhteydet estettiin hiljaa. Palvelu luo nyt oman palomuurisääntönsä "FarLink-palvelu" ja päivittää sen aina, kun portti tai IP-säännöt muuttuvat. Sääntö sallii vain sääntöjen lähdeosoitteet sääntöjen kohdeosoitteisiin. Palvelun poisto poistaa myös säännön.
+
 ## 2.16.1 – 03.12.2026
 - Korjaus (palvelutila): kirjautumisen jälkeen etäkuva jäi mustaksi, kunnes yhteys avattiin uudelleen, ja UAC-kehote jäädytti kuvan. Ruutupalojen JPEG-pakkaus loi kaappaussäikeeseen WPF:n piilotetun viesti-ikkunan, jonka jälkeen Windows ei antanut siirtää säiettä toiselle työpöydälle. Pakkaus tehdään nyt aina säikeistössä, joten kaappaus seuraa kirjautumisruudun, työpöydän ja UAC-kehotteen vaihtoja.
 - Jos kaappausta tai syötettä ei voida siirtää näkyvälle työpöydälle, siitä kirjataan lokiin Windows-virhe.
