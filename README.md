@@ -1,5 +1,7 @@
 # FarLink
 
+> **Tekoälyavusteinen projekti:** FarLink on toteutettu tekoälyavusteisesti. Koodi ja dokumentaatio on tuotettu tekoälytyökalujen avulla tekijän ohjauksessa.
+
 Etätyöpöytäsovellus Windowsille, joka
 
 - **luo kohdekoneelle virtuaalinäytön** asiakkaan valitsemalla resoluutiolla ja virkistystaajuudella istunnon ajaksi ja poistaa sen istunnon päättyessä,
