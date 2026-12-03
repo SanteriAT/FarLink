@@ -28,6 +28,7 @@ Kansiossa [`windows/`](windows/) on natiivi WPF-sovellus EQ16-lasityylillä (ani
 - Asetukset tallentuvat kansioon `%APPDATA%\FarLink`.
 - Protokolla on sama kuin alla kuvatussa Python-versiossa, joten versiot toimivat ristiin.
 - **Uusi versio:** nosta `<Version>` tiedostossa `windows\Etayhteys.csproj` ja aja `windows\build.ps1`. Skripti ei korvaa jo rakennettua versiota. Se vaatii .NET 11 SDK:n ja Inno Setup 6:n. Sovelluskuvake luodaan komennolla `python windows\tools\make_icon.py`.
+- **Linuxilla:** `TFM=net10.0-windows windows/tools/build_nsis.sh` rakentaa kannettavan exen ja NSIS-asennusohjelman (`windows/installer/nsis/FarLink.nsi`) kansioon `windows\dist\<versio>-nsis\`. Tarvitaan `dotnet` ja `makensis`. Inno Setup toimii vain Windowsilla.
 - **GitHub-julkaisu:** luo GitHubissa julkaisu, jonka tunniste on `v<versio>` (esim. `v2.16.0`). Työnkulku [`.github/workflows/julkaisu.yml`](.github/workflows/julkaisu.yml) rakentaa silloin Windows-koneella kannettavan exen, asennusohjelman ja lähdekoodipaketin ja liittää ne julkaisuun tarkistussummineen. Tunnisteen pitää vastata csproj-tiedoston versiota.
 - Palvelin-välilehden *Käynnistä valvojana* -painike käynnistää ohjelman uudelleen järjestelmänvalvojana, jolloin myös mukautetut resoluutiot toimivat.
 
@@ -39,6 +40,7 @@ FarLink voi toimia Windows-palveluna kuten Parsec. Silloin etäyhteys toimii jo 
 - **Toiminta:** palvelu `FarLink` käynnistyy koneen mukana LocalSystem-tilissä. Se käynnistää palvelinprosessin aktiiviseen konsoli-istuntoon SYSTEM-oikeuksin ja siirtää sen uuteen istuntoon, kun käyttäjä kirjautuu ulos tai vaihtaa käyttäjää. Kaappaus ja syöte seuraavat näkyvää työpöytää: kirjautumisruutu, lukitusnäyttö ja UAC-kehotteet näkyvät ja niitä voi ohjata. Myös järjestelmänvalvojana ajetut ikkunat toimivat.
 - **Ctrl+Alt+Del:** käytä etäikkunan työkalupalkin *Ctrl+Alt+Del*-painiketta tai paina Ctrl+Alt+End.
 - **Asetukset:** palvelu käyttää palvelun asentaneen käyttäjän asetuksia (`%APPDATA%\FarLink`). Salasanan, sääntöjen ja portin muutokset tulevat voimaan heti. Varmenne on sama kuin ennen, joten asiakkaiden tallentamat sormenjäljet kelpaavat edelleen.
+- Palvelu luo itse palomuurisäännön `FarLink-palvelu`, joka sallii vain IP-sääntöjen osoitteet palvelun porttiin, ja päivittää sen asetusten muuttuessa.
 - Kun palvelu on käynnissä, ohjelman oma palvelin ei käynnisty. Tapahtumat kirjataan tiedostoon `%APPDATA%\FarLink\palvelu.log`, ja ne näkyvät myös Palvelin-välilehdellä.
 - Palvelu ajaa ohjelmaa SYSTEM-oikeuksin. Asenna FarLink siksi asennusohjelmalla Program Filesiin, jotta muut kuin järjestelmänvalvojat eivät voi vaihtaa ohjelmatiedostoa.
 - Komentorivi järjestelmänvalvojana: `FarLink.exe --asenna-palvelu` ja `FarLink.exe --poista-palvelu --pakota`.

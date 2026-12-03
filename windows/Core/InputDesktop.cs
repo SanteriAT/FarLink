@@ -16,6 +16,10 @@ public static class InputDesktop
 
     [ThreadStatic] private static IntPtr opened;   // tämän säikeen itse avaama työpöytä (suljetaan vaihdettaessa)
     [ThreadStatic] private static long lastCheck;
+    [ThreadStatic] private static int switchError;
+
+    /// <summary>Viimeisimmän epäonnistuneen työpöydän vaihdon Windows-virhe tällä säikeellä (0 = onnistui).</summary>
+    public static int SwitchError => switchError;
 
     /// <summary>
     /// Siirtää kutsuvan säikeen nykyiselle syötetyöpöydälle. Palauttaa true, jos työpöytä vaihtui
@@ -31,13 +35,17 @@ public static class InputDesktop
         if (current != IntPtr.Zero && string.Equals(Name(input), Name(current), StringComparison.OrdinalIgnoreCase))
         {
             CloseDesktop(input);
+            switchError = 0;
             return false;
         }
         if (!SetThreadDesktop(input))
         {
+            // tyypillisesti ERROR_BUSY (170): säikeellä on ikkuna tai koukku nykyisellä työpöydällä
+            switchError = Marshal.GetLastWin32Error();
             CloseDesktop(input);
             return false;
         }
+        switchError = 0;
         if (opened != IntPtr.Zero) CloseDesktop(opened);
         opened = input;
         return true;

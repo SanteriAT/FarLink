@@ -224,6 +224,7 @@ public static class WinService
                 StopAndWait(svc);
                 if (!DeleteService(svc) && Marshal.GetLastWin32Error() != ErrorServiceMarkedForDelete)
                     throw Win32(Loc.T("Palvelua ei voitu poistaa"));
+                Firewall.DeleteServiceRule();
             }
             finally { CloseServiceHandle(svc); }
         }
