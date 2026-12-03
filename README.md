@@ -28,6 +28,18 @@ Kansiossa [`windows/`](windows/) on natiivi WPF-sovellus EQ16-lasityylillä (ani
 - **Uusi versio:** nosta `<Version>` tiedostossa `windows\Etayhteys.csproj` ja aja `windows\build.ps1`. Skripti ei korvaa jo rakennettua versiota. Se vaatii .NET 11 SDK:n ja Inno Setup 6:n. Sovelluskuvake luodaan komennolla `python windows\tools\make_icon.py`.
 - Palvelin-välilehden *Käynnistä valvojana* -painike käynnistää ohjelman uudelleen järjestelmänvalvojana, jolloin myös mukautetut resoluutiot toimivat.
 
+### Windows-palvelu (2.16)
+
+FarLink voi toimia Windows-palveluna kuten Parsec. Silloin etäyhteys toimii jo ennen kirjautumista, lukitusnäytössä ja UAC-kehotteissa.
+
+- **Käyttöönotto:** valitse asennusohjelmassa *Asenna FarLink-palvelu* tai ota se käyttöön *Palvelin*-välilehden *Windows-palvelu*-kytkimellä. Ensin pitää asettaa salasana ja vähintään yksi saapuva IP-sääntö. Käyttöönotto vaatii kerran järjestelmänvalvojan hyväksynnän.
+- **Toiminta:** palvelu `FarLink` käynnistyy koneen mukana LocalSystem-tilissä. Se käynnistää palvelinprosessin aktiiviseen konsoli-istuntoon SYSTEM-oikeuksin ja siirtää sen uuteen istuntoon, kun käyttäjä kirjautuu ulos tai vaihtaa käyttäjää. Kaappaus ja syöte seuraavat näkyvää työpöytää: kirjautumisruutu, lukitusnäyttö ja UAC-kehotteet näkyvät ja niitä voi ohjata. Myös järjestelmänvalvojana ajetut ikkunat toimivat.
+- **Ctrl+Alt+Del:** käytä etäikkunan työkalupalkin *Ctrl+Alt+Del*-painiketta tai paina Ctrl+Alt+End.
+- **Asetukset:** palvelu käyttää palvelun asentaneen käyttäjän asetuksia (`%APPDATA%\FarLink`). Salasanan, sääntöjen ja portin muutokset tulevat voimaan heti. Varmenne on sama kuin ennen, joten asiakkaiden tallentamat sormenjäljet kelpaavat edelleen.
+- Kun palvelu on käynnissä, ohjelman oma palvelin ei käynnisty. Tapahtumat kirjataan tiedostoon `%APPDATA%\FarLink\palvelu.log`, ja ne näkyvät myös Palvelin-välilehdellä.
+- Palvelu ajaa ohjelmaa SYSTEM-oikeuksin. Asenna FarLink siksi asennusohjelmalla Program Filesiin, jotta muut kuin järjestelmänvalvojat eivät voi vaihtaa ohjelmatiedostoa.
+- Komentorivi järjestelmänvalvojana: `FarLink.exe --asenna-palvelu` ja `FarLink.exe --poista-palvelu --pakota`.
+
 ### Matalan viiveen kuvavirta (1.1)
 
 - **DXGI Desktop Duplication:** näytönohjain antaa kuvan ja muuttuneet alueet. Kaappaus herää vain, kun näyttö muuttuu. HDR-näytöillä käytetään GDI-kaappausta, koska 8-bittinen DXGI-kuva vääristäisi siellä värit. Parsecin virtuaalinäyttö on SDR-näyttö.

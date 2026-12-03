@@ -9,22 +9,31 @@ public sealed partial class MainWindow
 {
     private int? driverVersion;
     private bool driverProbed;
+    /// <summary>FarLink-palvelu on käynnissä: se jakaa koneen, eikä ohjelman omaa palvelinta käynnistetä.</summary>
+    private bool serviceActive = WinService.IsActive();
 
     // ================================================================ Palvelin
     private UIElement ServerPage()
     {
         if (!driverProbed) { driverVersion = ParsecVdd.Probe(); driverProbed = true; }
+        var svcState = WinService.Query();
+        serviceActive = svcState is WinService.State.Running or WinService.State.Starting;
         var page = new StackPanel();
 
         // --- pääkytkin ---
         var mainCard = new StackPanel();
-        var toggle = new Toggle(host.Running);
+        var toggle = new Toggle(host.Running || serviceActive) { IsEnabled = !serviceActive };
         toggle.Toggled += on => { if (on) StartServer(); else host.Stop(); };
-        var title = Ui.Title("Jaa tämä kone", host.Running ? Loc.F("Päällä · kuunnellaan {0}", host.Endpoint) : "Pois päältä · tähän koneeseen ei voi yhdistää");
+        var title = Ui.Title("Jaa tämä kone",
+            serviceActive ? Loc.F("Päällä · FarLink-palvelu kuuntelee porttia {0}", server.Port)
+            : host.Running ? Loc.F("Päällä · kuunnellaan {0}", host.Endpoint) : "Pois päältä · tähän koneeseen ei voi yhdistää");
         mainCard.Children.Add(Ui.Split(title, toggle));
         if (host.SessionInfo is { } info)
             mainCard.Children.Add(Ui.StatusRow(Glass.Warn, "Istunto käynnissä", info, Ui.Small("Katkaise", host.Disconnect, danger: true)));
         page.Children.Add(Ui.Card(mainCard));
+
+        // --- Windows-palvelu ---
+        page.Children.Add(ServiceCard(svcState));
 
         // --- tila ---
         var state = new StackPanel();
@@ -118,8 +127,20 @@ public sealed partial class MainWindow
             logText.M(0, 12, 0, 0)));
         page.Children.Add(logCard);
 
-        void RefreshLog() => logText.Text = log.Count == 0 ? "Ei tapahtumia." : string.Join("\n", log.TakeLast(60).Reverse());
+        void RefreshLog()
+        {
+            var lines = serviceActive ? ServiceLog.Tail(60) : log.TakeLast(60).Reverse().ToList();
+            logText.Text = lines.Count == 0 ? Loc.T("Ei tapahtumia.") : string.Join("\n", lines);
+        }
         RefreshLog();
+        if (serviceActive)
+        {
+            // palvelun loki on tiedostossa: luetaan se uudelleen, kun sivu on auki
+            var logTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            logTimer.Tick += (_, _) => RefreshLog();
+            page.Loaded += (_, _) => logTimer.Start();
+            page.Unloaded += (_, _) => logTimer.Stop();
+        }
         refreshServerPage = () =>
         {
             // tila voi muuttua toisesta säikeestä: rakennetaan sivu uudelleen vain, jos tila muuttui
@@ -129,8 +150,24 @@ public sealed partial class MainWindow
         return page;
     }
 
-    private async void StartServer()
+    private async void StartServer(bool quiet = false)
     {
+        if (WinService.IsActive())
+        {
+            // palvelu kuuntelee jo porttia: ohjelman oma palvelin ei voisi käynnistyä
+            serviceActive = true;
+            if (quiet) host.L(Loc.T("FarLink-palvelu jakaa tämän koneen, joten ohjelman oma palvelin ei käynnisty."));
+            else
+            {
+                if (!IsVisible) ShowFromTray();
+                await Error("Palvelu on käytössä",
+                    "FarLink-palvelu jakaa jo tämän koneen, joten ohjelman omaa palvelinta ei tarvita. " +
+                    "Jos haluat käyttää ohjelman omaa palvelinta, poista palvelu käytöstä Palvelin-välilehdeltä.");
+            }
+            if (tab == 2) ShowTab(2, false);
+            UpdateStatus();
+            return;
+        }
         try
         {
             host.Start(server);
@@ -141,6 +178,74 @@ public sealed partial class MainWindow
             await Error("Palvelinta ei voitu käynnistää", e.Message);
         }
         if (tab == 2) ShowTab(2, false);
+        UpdateStatus();
+    }
+
+    /// <summary>Windows-palvelu: etäyhteys myös kirjautumisruudussa, lukitusnäytössä ja UAC-kehotteissa.</summary>
+    private UIElement ServiceCard(WinService.State state)
+    {
+        bool installed = state is not (WinService.State.NotInstalled or WinService.State.Unknown);
+        var exe = installed ? WinService.InstalledExe() : null;
+        bool ours = WinService.IsThisExe(exe);
+        var toggle = new Toggle(installed);
+        toggle.Toggled += on => _ = ApplyService(toggle, on);
+
+        var col = Ui.Col(Ui.Split(
+            Ui.Title("Windows-palvelu", "Etäyhteys toimii myös ennen kirjautumista, lukitusnäytössä ja UAC-kehotteissa – kuten Parsecissa", 16),
+            toggle));
+        if (installed)
+        {
+            col.Children.Add((state switch
+            {
+                WinService.State.Running => Ui.StatusRow(Glass.Ok, "Palvelu käynnissä", "Käynnistyy koneen mukana ja jakaa aktiivisen istunnon"),
+                WinService.State.Starting => Ui.StatusRow(Glass.Warn, "Palvelu käynnistyy", "Odota hetki"),
+                WinService.State.Stopping => Ui.StatusRow(Glass.Warn, "Palvelu pysähtyy", "Odota hetki"),
+                _ => Ui.StatusRow(Glass.Error, "Palvelu pysäytetty", "Käynnistä se uudelleen ottamalla palvelu käyttöön", Ui.Small("Käynnistä", () => _ = ApplyService(toggle, true))),
+            }).M(0, 14, 0, 0));
+            if (!ours)
+                col.Children.Add(Ui.StatusRow(Glass.Warn, "Palvelu kuuluu toiseen versioon", exe ?? "?",
+                    Ui.Small("Käytä tätä versiota", () => _ = ApplyService(toggle, true))));
+        }
+        if (!WinService.InProtectedFolder())
+            col.Children.Add(Ui.Hint("Ohjelma ei ole Program Files -kansiossa. Palvelu ajaa ohjelmaa SYSTEM-oikeuksin, joten asenna FarLink " +
+                                     "asennusohjelmalla, ettei kukaan muu voi vaihtaa ohjelmatiedostoa."));
+        col.Children.Add(Ui.Hint("Palvelu käyttää tämän käyttäjän asetuksia (salasana, säännöt ja varmenne), joten muutokset tällä sivulla ja " +
+                                 "Säännöt-välilehdellä tulevat voimaan heti. Ctrl+Alt+Del: paina etäikkunassa Ctrl+Alt+End tai käytä työkalupalkin painiketta."));
+        if (installed)
+        {
+            var chips = Ui.Chips();
+            chips.Add(Ui.Small("Avaa palvelun loki", () =>
+            {
+                if (File.Exists(WinService.LogPath)) Process.Start(new ProcessStartInfo("notepad.exe", $"\"{WinService.LogPath}\"") { UseShellExecute = true });
+            }));
+            col.Children.Add(chips);
+        }
+        return Ui.Card(col);
+    }
+
+    /// <summary>Asentaa tai poistaa palvelun (yksi UAC-kehote). Epäonnistuessa kytkin palautuu.</summary>
+    private async Task ApplyService(Toggle toggle, bool on)
+    {
+        if (on)
+        {
+            if (server.Password == null || server.Rules.Count == 0)
+            {
+                toggle.On = false;
+                await Error("Windows-palvelu", "Aseta ensin yhteyssalasana ja vähintään yksi saapuva IP-sääntö.");
+                return;
+            }
+            var r = await dialogs.Show("Ota palvelu käyttöön",
+                "FarLink asennetaan Windows-palveluksi, joka käynnistyy koneen mukana. Palvelu jakaa aina aktiivisen istunnon: " +
+                "kirjautumisruudun, lukitusnäytön, UAC-kehotteet ja kirjautuneen käyttäjän työpöydän. Yhteyden voi ottaa myös ennen kirjautumista.\n\n" +
+                "Palvelu käyttää tämän ohjelman salasanaa, sääntöjä ja varmennetta. Ohjelman oma palvelin pysäytetään, koska palvelu käyttää samaa porttia.\n\n" +
+                "Asennus vaatii järjestelmänvalvojan hyväksynnän.", null, "Peruuta", "Ota käyttöön");
+            if (r != 1) { toggle.On = WinService.Query() is not (WinService.State.NotInstalled or WinService.State.Unknown); return; }
+            host.Stop(); // portti vapaaksi palvelulle
+        }
+        var (ok, error) = await WinService.SetAsync(on);
+        if (!ok) await Error("Windows-palvelu", error);
+        serviceActive = WinService.IsActive();
+        ShowTab(2, false);
         UpdateStatus();
     }
 

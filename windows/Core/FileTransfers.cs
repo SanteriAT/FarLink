@@ -25,7 +25,10 @@ public sealed class FileTransfers
     private readonly ConcurrentDictionary<uint, string> outgoing = new(); // id → nimi, odottaa file_done
     private int nextId;
 
-    public static string InboxDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FarLink Transfer");
+    /// <summary>Vastaanotettujen tiedostojen kansio. Palvelutilassa (SYSTEM) palvelun asentaneen käyttäjän kansio (ETAYHTEYS_INBOX).</summary>
+    public static string InboxDir => Environment.GetEnvironmentVariable("ETAYHTEYS_INBOX") is { Length: > 0 } d
+        ? d
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FarLink Transfer");
 
     /// <param name="enabled">Vain jos vastapuoli tukee tiedostonsiirtoa.</param>
     /// <param name="notify">Ilmoitus käyttäjälle (esim. lokiin tai ilmoitusalueelle). Kutsutaan taustasäikeestä.</param>

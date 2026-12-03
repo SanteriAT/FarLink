@@ -52,6 +52,7 @@ Name: "fi"; MessagesFile: "compiler:Languages\Finnish.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Luo pikakuvake työpöydälle"; GroupDescription: "Pikakuvakkeet:"
 Name: "autostart"; Description: "Käynnistä palvelin automaattisesti, kun kirjaudut Windowsiin"; GroupDescription: "Palvelin:"; Flags: unchecked
+Name: "service"; Description: "Asenna FarLink-palvelu: etäyhteys toimii myös ennen kirjautumista, lukitusnäytössä ja UAC-kehotteissa (kuten Parsec)"; GroupDescription: "Palvelin:"; Flags: unchecked; Check: IsAdminInstallMode
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -62,11 +63,15 @@ Name: "{autodesktop}\{#AppName} {#AppVersion}"; Filename: "{app}\{#AppExe}"; Tas
 Name: "{userstartup}\{#AppName} {#AppVersion} (palvelin)"; Filename: "{app}\{#AppExe}"; Parameters: "--palvelin --pienennetty"; Tasks: autostart
 
 [Run]
+; Palvelu käyttää asentajan asetuksia (salasana, säännöt, varmenne) ja vastaanotettujen tiedostojen kansiota
+Filename: "{app}\{#AppExe}"; Parameters: "--asenna-palvelu --data ""{userappdata}\FarLink"" --saapuneet ""{userdocs}\FarLink Transfer"""; StatusMsg: "Asennetaan FarLink-palvelu..."; Flags: runhidden waituntilterminated; Tasks: service
 Filename: "{app}\{#AppExe}"; Description: "Käynnistä {#AppName} {#AppVersion}"; Flags: nowait postinstall skipifsilent
 Filename: "https://github.com/nomi-san/parsec-vdd#-picking-a-driver"; Description: "Avaa virtuaalinäyttöajurin (Parsec VDD) lataussivu"; Flags: shellexec postinstall skipifsilent unchecked; Check: not DriverInstalled
 Filename: "https://parsec.app"; Description: "Avaa Parsecin etusivu (lataa Parsec, jos tarvitset yhteyden lähiverkon ulkopuolelta)"; Flags: shellexec postinstall skipifsilent unchecked
 
 [UninstallRun]
+; poistaa palvelun vain, jos se kuuluu tähän versioon
+Filename: "{app}\{#AppExe}"; Parameters: "--poista-palvelu"; Flags: runhidden waituntilterminated; RunOnceId: "DelService"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRule}"""; Flags: runhidden; RunOnceId: "DelFirewallRule"
 
 [Code]
@@ -114,10 +119,29 @@ begin
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 1);
 end;
 
+{ FarLink-palvelu (SYSTEM) pysäytetään ensin, muuten se käynnistäisi palvelinprosessin uudelleen. }
+var
+  ServiceStopped: Boolean;
+
+function ServiceInstalled: Boolean;
+begin
+  Result := RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\FarLink');
+end;
+
+procedure StopService;
+var
+  ResultCode: Integer;
+begin
+  if not ServiceInstalled then Exit;
+  if Exec(ExpandConstant('{sys}\net.exe'), 'stop FarLink', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
+    ServiceStopped := True;
+end;
+
 procedure StopApps;
 var
   ResultCode: Integer;
 begin
+  StopService;
   Exec(PsPath,
     '-NoProfile -Command "Get-Process | Where-Object { ($_.ProcessName -like ''FarLink*'' -or $_.ProcessName -like ''Etayhteys*'') -and $_.ProcessName -notlike ''*asennus*'' } | Stop-Process -Force"',
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
@@ -234,6 +258,9 @@ var
   I, Code: Integer;
 begin
   if CurStep <> ssPostInstall then Exit;
+  { palvelu pysäytettiin asennuksen ajaksi, eikä sitä asennettu uudelleen tähän versioon: käynnistetään se taas }
+  if ServiceStopped and not WizardIsTaskSelected('service') and ServiceInstalled then
+    Exec(ExpandConstant('{sys}\net.exe'), 'start FarLink', '', SW_HIDE, ewWaitUntilTerminated, Code);
   for I := 0 to GetArrayLength(OldNames) - 1 do
     if OldPage.Values[I] then
     begin

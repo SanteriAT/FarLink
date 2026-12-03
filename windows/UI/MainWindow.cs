@@ -91,7 +91,7 @@ public sealed partial class MainWindow : Window
         {
             if (startServer) tab = 2;
             // ei Loaded-tapahtumaa: ikkuna voi käynnistyä piilotettuna ilmoitusalueelle
-            Dispatcher.BeginInvoke(() => { StartServer(); ShowTab(tab, false); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Dispatcher.BeginInvoke(() => { StartServer(quiet: true); ShowTab(tab, false); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
         Application.Current.SessionEnding += (_, _) => { closingConfirmed = true; host.Stop(); };
     }
@@ -224,6 +224,7 @@ public sealed partial class MainWindow : Window
         viewers.Count > 0 ? (viewers[0].IsReconnecting ? Glass.Warn : Glass.Ok, viewers.Count == 1 ? Loc.F("Yhdistetty · {0}", viewers[0].StatusLine) : Loc.F("Yhdistetty · {0} näyttöä", viewers.Count))
         : host.SessionInfo != null ? (Glass.Warn, Loc.T("Istunto käynnissä"))
         : host.Running ? (Glass.Ok, Loc.T("Palvelin päällä"))
+        : serviceActive ? (Glass.Ok, Loc.T("Palvelu jakaa tämän koneen"))
         : (Glass.Stopped, Loc.T("Valmis"));
 
     private void UpdateStatus()

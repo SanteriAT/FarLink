@@ -45,7 +45,11 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
     /// <summary>Lähettää syötteen. Jos Windows hylkää sen (esim. UIPI: etualalla on korotettu ikkuna), kirjataan syy lokiin.</summary>
     private void Inject(ref INPUT inp)
     {
+        // palvelutila: syöte menee sille työpöydälle, joka on näkyvissä (myös kirjautumisruutu ja UAC-kehote)
+        InputDesktop.SyncThrottled();
         if (SendInput(1, ref inp, Marshal.SizeOf<INPUT>()) == 1) return;
+        // työpöytä on voinut vaihtua juuri: yritetään kerran uudelleen oikealla työpöydällä
+        if (InputDesktop.Sync() && SendInput(1, ref inp, Marshal.SizeOf<INPUT>()) == 1) return;
         int err = Marshal.GetLastWin32Error();
         bool report;
         lock (reportLock) report = reportedErrors.Add(err);
@@ -76,6 +80,13 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
     public void Key(int vk, bool down)
     {
         if (vk is <= 0 or >= 256) return;
+        // Ctrl+Alt+Del (tai Ctrl+Alt+End kuten etätyöpöydässä): Windows ei hyväksy sitä SendInputilla,
+        // joten palvelutilassa lähetetään Secure Attention Sequence
+        if (down && (vk is 0x2E or 0x23) && InputDesktop.Follow && Held(0x11, 0xA2, 0xA3) && Held(0x12, 0xA4, 0xA5))
+        {
+            if (!InputDesktop.SendSecureAttention()) log?.Invoke(Loc.T("Ctrl+Alt+Del ei onnistunut"));
+            return;
+        }
         uint flags = down ? 0 : KeyUp;
         if (ExtendedVk.Contains(vk)) flags |= KeyExtended;
         var inp = new INPUT { type = InputKeyboard };
@@ -83,6 +94,8 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
         Inject(ref inp);
         if (down) keys.Add(vk); else keys.Remove(vk);
     }
+
+    private bool Held(params int[] vks) => vks.Any(keys.Contains);
 
     public void ReleaseAll()
     {
