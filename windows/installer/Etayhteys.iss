@@ -50,9 +50,9 @@ InfoBeforeFile=huomio.txt
 Name: "fi"; MessagesFile: "compiler:Languages\Finnish.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Luo pikakuvake työpöydälle"; GroupDescription: "Pikakuvakkeet:"
-Name: "autostart"; Description: "Käynnistä palvelin automaattisesti, kun kirjaudut Windowsiin"; GroupDescription: "Palvelin:"; Flags: unchecked
-Name: "service"; Description: "Asenna FarLink-palvelu: etäyhteys toimii myös ennen kirjautumista, lukitusnäytössä ja UAC-kehotteissa (kuten Parsec)"; GroupDescription: "Palvelin:"; Flags: unchecked; Check: IsAdminInstallMode
+Name: "desktopicon"; Description: "Luo pikakuvake työpöydälle"; GroupDescription: "Pikakuvakkeet:"; Flags: unchecked
+Name: "autostart"; Description: "Käynnistä palvelin automaattisesti, kun kirjaudut Windowsiin"; GroupDescription: "Palvelin:"
+Name: "service"; Description: "Asenna FarLink-palvelu: etäyhteys toimii myös ennen kirjautumista, lukitusnäytössä ja UAC-kehotteissa (kuten Parsec)"; GroupDescription: "Palvelin:"; Check: IsAdminInstallMode
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

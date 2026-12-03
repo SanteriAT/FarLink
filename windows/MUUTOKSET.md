@@ -12,6 +12,10 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.16.3 – 03.12.2026
+- Asennusohjelman oletusvalinnat: FarLink-palvelu ja palvelimen käynnistys kirjautuessa ovat valittuina, työpöydän pikakuvake ei ole.
+- NSIS-asennusohjelma (`installer/nsis/FarLink.nsi`, rakennus `tools/build_nsis.sh`) Inno Setupin rinnalle. Sen voi kääntää myös Linuxilla. Siinä on sama sivu aiempien versioiden poistolle kuin Inno-asennuksessa: muut asennetut versiot (Inno ja NSIS, kaikki käyttäjät ja vain tämä käyttäjä) luetellaan, ja valitut poistetaan asennuksen jälkeen. Hiljainen asennus: `/S`, ja muiden versioiden poisto samalla `/POISTAVANHAT=1`.
+
 ## 2.16.2 – 03.12.2026
 - Korjaus (palvelutila): kohdekone ei vastannut, kun palvelu siirtyi uuteen versioon. Palomuurisääntö on versiokohtainen ja koskee vain kyseisen version ohjelmatiedostoa, joten uuden version yhteydet estettiin hiljaa. Palvelu luo nyt oman palomuurisääntönsä "FarLink-palvelu" ja päivittää sen aina, kun portti tai IP-säännöt muuttuvat. Sääntö sallii vain sääntöjen lähdeosoitteet sääntöjen kohdeosoitteisiin. Palvelun poisto poistaa myös säännön.
 
