@@ -1,0 +1,82 @@
+# Rakentaa Windows-version (kannettava exe, asennusohjelma ja lähdekoodi) windows\build.ps1:llä
+# ja liittää tiedostot GitHub-julkaisuun.
+#
+# Käyttö:
+#  • Luo GitHubissa uusi julkaisu (Releases → Draft a new release), jonka tunniste on v<versio>, esim. v2.16.0.
+#    Versio on oltava sama kuin <Version> tiedostossa windows/Etayhteys.csproj. Kun julkaisu julkaistaan,
+#    tämä työnkulku rakentaa tiedostot ja lisää ne julkaisuun muutamassa minuutissa.
+#  • Tai aja käsin: Actions → Julkaisu → Run workflow. Ilman tunnistetta tiedostot tallentuvat vain
+#    ajon artefakteiksi; tunnisteella ne lisätään myös olemassa olevaan julkaisuun.
+name: Julkaisu
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Julkaisun tunniste, johon tiedostot lisätään (esim. v2.16.0). Tyhjä = vain artefaktit."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Inno Setup 6
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and -not (Test-Path "$env:ProgramFiles\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setupin asennus epäonnistui" }
+          }
+
+      - name: Versio
+        id: versio
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content windows/Etayhteys.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $tag = "${{ github.event.release.tag_name || inputs.tag }}"
+          if ($tag -and ($tag -replace '^v', '') -ne $version) {
+            throw "Julkaisun tunniste $tag ei vastaa versiota $version (windows/Etayhteys.csproj). Nosta <Version> tai korjaa tunniste."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Rakenna (windows\build.ps1)
+        shell: pwsh
+        run: ./windows/build.ps1
+
+      - name: Tarkistussummat
+        shell: pwsh
+        working-directory: windows/dist/${{ steps.versio.outputs.version }}
+        run: |
+          Get-ChildItem -File | Where-Object { $_.Extension -ne '.sha256' } | ForEach-Object {
+            "$((Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Out-File -Encoding ascii "$($_.Name).sha256"
+          }
+          Get-ChildItem | Format-Table Name, Length -AutoSize
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FarLink-${{ steps.versio.outputs.version }}
+          path: windows/dist/${{ steps.versio.outputs.version }}/*
+
+      - name: Lisää tiedostot julkaisuun
+        if: steps.versio.outputs.tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem "windows/dist/${{ steps.versio.outputs.version }}" -File | ForEach-Object { $_.FullName }
+          gh release upload "${{ steps.versio.outputs.tag }}" @files --clobber --repo "${{ github.repository }}"

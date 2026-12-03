@@ -1,5 +1,7 @@
 # FarLink
 
+> **Tekoälyavusteinen projekti:** FarLink on toteutettu tekoälyavusteisesti. Koodi ja dokumentaatio on tuotettu tekoälytyökalujen avulla tekijän ohjauksessa.
+
 Etätyöpöytäsovellus Windowsille, joka
 
 - **luo kohdekoneelle virtuaalinäytön** asiakkaan valitsemalla resoluutiolla ja virkistystaajuudella istunnon ajaksi ja poistaa sen istunnon päättyessä,
@@ -26,6 +28,7 @@ Kansiossa [`windows/`](windows/) on natiivi WPF-sovellus EQ16-lasityylillä (ani
 - Asetukset tallentuvat kansioon `%APPDATA%\FarLink`.
 - Protokolla on sama kuin alla kuvatussa Python-versiossa, joten versiot toimivat ristiin.
 - **Uusi versio:** nosta `<Version>` tiedostossa `windows\Etayhteys.csproj` ja aja `windows\build.ps1`. Skripti ei korvaa jo rakennettua versiota. Se vaatii .NET 11 SDK:n ja Inno Setup 6:n. Sovelluskuvake luodaan komennolla `python windows\tools\make_icon.py`.
+- **GitHub-julkaisu:** luo GitHubissa julkaisu, jonka tunniste on `v<versio>` (esim. `v2.16.0`). Työnkulku [`.github/workflows/julkaisu.yml`](.github/workflows/julkaisu.yml) rakentaa silloin Windows-koneella kannettavan exen, asennusohjelman ja lähdekoodipaketin ja liittää ne julkaisuun tarkistussummineen. Tunnisteen pitää vastata csproj-tiedoston versiota.
 - Palvelin-välilehden *Käynnistä valvojana* -painike käynnistää ohjelman uudelleen järjestelmänvalvojana, jolloin myös mukautetut resoluutiot toimivat.
 
 ### Windows-palvelu (2.16)
