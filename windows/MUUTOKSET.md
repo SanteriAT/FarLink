@@ -12,6 +12,12 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.16.4 – 03.12.2026
+- Korjaus: asennusohjelma ei poistanut aiempia versioita. Aiemmat versiot ovat nyt oletuksena valittuina, ja ne poistetaan **ennen** uuden version asennusta. Sivulla *Aiemmat versiot* voi poistaa rastin, jos haluaa pitää version rinnakkain. Hiljaisessa asennuksessa (`/S`) aiemmat versiot poistetaan, ja `/POISTAVANHAT=0` jättää ne paikalleen.
+- NSIS-asennusohjelma ajaa ensin vanhan version oman poisto-ohjelman. Jos versio jää silti rekisteriin (poisto-ohjelma puuttuu tai epäonnistuu), sen kansio, pikakuvakkeet, palomuurisääntö ja rekisteritieto poistetaan suoraan. Vaiheet kirjataan tiedostoon `asennusloki.txt` asennuskansiossa.
+- Inno Setup -asennusohjelma ajaa NSIS-version poisto-ohjelman niin, että se odottaa poiston loppuun.
+- Käynnistä-valikon kuvakkeen nimi on nyt *FarLink* ilman versionumeroa, samoin työpöydän pikakuvakkeen ja automaattisen käynnistyksen (*FarLink (palvelin)*) nimet. NSIS-version asennuksen poisto poistaa nämä kuvakkeet vain, jos sama versio loi ne viimeksi.
+
 ## 2.16.3 – 03.12.2026
 - Asennusohjelman oletusvalinnat: FarLink-palvelu ja palvelimen käynnistys kirjautuessa ovat valittuina, työpöydän pikakuvake ei ole.
 - NSIS-asennusohjelma (`installer/nsis/FarLink.nsi`, rakennus `tools/build_nsis.sh`) Inno Setupin rinnalle. Sen voi kääntää myös Linuxilla. Siinä on sama sivu aiempien versioiden poistolle kuin Inno-asennuksessa: muut asennetut versiot (Inno ja NSIS, kaikki käyttäjät ja vain tämä käyttäjä) luetellaan, ja valitut poistetaan asennuksen jälkeen. Hiljainen asennus: `/S`, ja muiden versioiden poisto samalla `/POISTAVANHAT=1`.

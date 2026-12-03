@@ -58,9 +58,9 @@ Name: "service"; Description: "Asenna FarLink-palvelu: etäyhteys toimii myös e
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#AppName} {#AppVersion}"; Filename: "{app}\{#AppExe}"
-Name: "{autodesktop}\{#AppName} {#AppVersion}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
-Name: "{userstartup}\{#AppName} {#AppVersion} (palvelin)"; Filename: "{app}\{#AppExe}"; Parameters: "--palvelin --pienennetty"; Tasks: autostart
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{userstartup}\{#AppName} (palvelin)"; Filename: "{app}\{#AppExe}"; Parameters: "--palvelin --pienennetty"; Tasks: autostart
 
 [Run]
 ; Palvelu käyttää asentajan asetuksia (salasana, säännöt, varmenne) ja vastaanotettujen tiedostojen kansiota
@@ -184,7 +184,7 @@ const
 
 var
   OldPage: TInputOptionWizardPage;
-  OldNames, OldUninst: TArrayOfString;
+  OldNames, OldUninst, OldKeys: TArrayOfString;
 
 procedure FindVersions(RootKey: Integer; Scope: String);
 var
@@ -206,6 +206,8 @@ begin
         N := GetArrayLength(OldNames);
         SetArrayLength(OldNames, N + 1);
         SetArrayLength(OldUninst, N + 1);
+        SetArrayLength(OldKeys, N + 1);
+        OldKeys[N] := K;
         OldNames[N] := Name + ' (' + Scope + ')';
         OldUninst[N] := RemoveQuotes(Un);
       end;
@@ -223,11 +225,11 @@ begin
   OldPage := CreateInputOptionPage(wpSelectTasks,
     'Aiemmat versiot',
     'Poistetaanko muut asennetut versiot?',
-    'Tälle koneelle on asennettu myös alla luetellut versiot. Ne voivat olla rinnakkain uuden version kanssa, ' +
-    'jolloin versioita voi verrata keskenään. Valitse versiot, jotka poistetaan asennuksen jälkeen.' + #13#10#13#10 +
+    'Tälle koneelle on asennettu myös alla luetellut versiot. Valitut versiot poistetaan ennen uuden version asennusta. ' +
+    'Poista rasti, jos haluat pitää version rinnakkain uuden kanssa.' + #13#10#13#10 +
     'Asetukset (säännöt, salasana, tunnetut palvelimet ja teema) säilyvät.',
     False, False);
-  RemoveAll := ExpandConstant('{param:POISTAVANHAT|0}') = '1';
+  RemoveAll := ExpandConstant('{param:POISTAVANHAT|1}') <> '0'; { oletus: aiemmat versiot poistetaan }
   for I := 0 to GetArrayLength(OldNames) - 1 do
   begin
     OldPage.Add(OldNames[I]);
@@ -250,27 +252,42 @@ begin
   Removed := '';
   for I := 0 to GetArrayLength(OldNames) - 1 do
     if OldPage.Values[I] then Removed := Removed + NewLine + Space + OldNames[I];
-  if Removed <> '' then Result := Result + NewLine + NewLine + 'Poistetaan asennuksen jälkeen:' + Removed;
+  if Removed <> '' then Result := Result + NewLine + NewLine + 'Poistetaan ennen asennusta:' + Removed;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   I, Code: Integer;
+  Params: String;
 begin
-  if CurStep <> ssPostInstall then Exit;
-  { palvelu pysäytettiin asennuksen ajaksi, eikä sitä asennettu uudelleen tähän versioon: käynnistetään se taas }
-  if ServiceStopped and not WizardIsTaskSelected('service') and ServiceInstalled then
-    Exec(ExpandConstant('{sys}\net.exe'), 'start FarLink', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if CurStep = ssPostInstall then
+  begin
+    { palvelu pysäytettiin asennuksen ajaksi, eikä sitä asennettu uudelleen tähän versioon: käynnistetään se taas }
+    if ServiceStopped and not WizardIsTaskSelected('service') and ServiceInstalled then
+      Exec(ExpandConstant('{sys}\net.exe'), 'start FarLink', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exit;
+  end;
+  { aiemmat versiot poistetaan ennen tiedostojen kopiointia: niiden poisto ei voi viedä uuden version
+    pikakuvakkeita (sama nimi) tai palvelua }
+  if CurStep <> ssInstall then Exit;
   for I := 0 to GetArrayLength(OldNames) - 1 do
     if OldPage.Values[I] then
     begin
       WizardForm.StatusLabel.Caption := 'Poistetaan ' + OldNames[I] + '...';
       Log('Poistetaan: ' + OldNames[I] + ' (' + OldUninst[I] + ')');
+      { NSIS-poisto odottaa vain, jos se ajetaan paikallaan (_?=) }
+      if Copy(OldKeys[I], Length(OldKeys[I]) - 4, 5) = '-nsis' then
+        Params := '/S _?=' + RemoveBackslash(ExtractFileDir(OldUninst[I]))
+      else
+        Params := '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART';
       { ShellExec: kaikille käyttäjille asennetun version poisto voi vaatia järjestelmänvalvojan hyväksynnän }
-      if not ShellExec('', OldUninst[I], '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      if not ShellExec('', OldUninst[I], Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then
         MsgBox('Version "' + OldNames[I] + '" poisto ei onnistunut: ' + SysErrorMessage(Code) + #13#10 +
                'Voit poistaa sen myöhemmin kohdasta Asetukset > Sovellukset.', mbError, MB_OK)
       else if Code <> 0 then
-        Log('Poisto palautti koodin ' + IntToStr(Code));
+        Log('Poisto palautti koodin ' + IntToStr(Code))
+      else if Copy(OldKeys[I], Length(OldKeys[I]) - 4, 5) = '-nsis' then
+        { paikallaan ajettu NSIS-poisto ei voi poistaa itseään: kansio poistetaan tässä }
+        DelTree(RemoveBackslash(ExtractFileDir(OldUninst[I])), True, True, True);
     end;
 end;
