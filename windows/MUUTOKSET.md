@@ -12,6 +12,11 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.16.1 – 03.12.2026
+- Korjaus (palvelutila): kirjautumisen jälkeen etäkuva jäi mustaksi, kunnes yhteys avattiin uudelleen, ja UAC-kehote jäädytti kuvan. Ruutupalojen JPEG-pakkaus loi kaappaussäikeeseen WPF:n piilotetun viesti-ikkunan, jonka jälkeen Windows ei antanut siirtää säiettä toiselle työpöydälle. Pakkaus tehdään nyt aina säikeistössä, joten kaappaus seuraa kirjautumisruudun, työpöydän ja UAC-kehotteen vaihtoja.
+- Jos kaappausta tai syötettä ei voida siirtää näkyvälle työpöydälle, siitä kirjataan lokiin Windows-virhe.
+- Palvelutilassa GDI-varatavalle siirtynyt kaappaus kokeilee DXGI:tä uudelleen 30 sekunnin välein (esim. jos DXGI ei ollut valmis kirjautumisen aikana).
+
 ## 2.16.0 – 03.12.2026
 - **Windows-palvelu (kuten Parsec).** Palvelin-välilehdellä on uusi Windows-palvelu-kortti, ja asennusohjelmassa on vastaava valinta. Palvelu käynnistyy koneen mukana LocalSystem-tilissä. Se käynnistää palvelinprosessin (`FarLink.exe --agentti`) aktiiviseen konsoli-istuntoon SYSTEM-oikeuksin. Näin yhteyden voi ottaa jo ennen kirjautumista, ja kirjautumisruutu, lukitusnäyttö ja UAC-kehotteet näkyvät etänä ja niitä voi ohjata.
 - Kaappaus ja syöte seuraavat syötetyöpöytää (Default ↔ Winlogon). DXGI-kaappaus luodaan uudelleen, kun työpöytä vaihtuu.

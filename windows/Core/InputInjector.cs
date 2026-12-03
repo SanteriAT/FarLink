@@ -51,6 +51,12 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
         // työpöytä on voinut vaihtua juuri: yritetään kerran uudelleen oikealla työpöydällä
         if (InputDesktop.Sync() && SendInput(1, ref inp, Marshal.SizeOf<INPUT>()) == 1) return;
         int err = Marshal.GetLastWin32Error();
+        if (InputDesktop.SwitchError is not 0 and var switchErr)
+        {
+            bool first;
+            lock (reportLock) first = reportedErrors.Add(-switchErr);
+            if (first) log?.Invoke(Loc.F("Syötettä ei voitu siirtää näkyvälle työpöydälle (Windows-virhe {0})", switchErr));
+        }
         bool report;
         lock (reportLock) report = reportedErrors.Add(err);
         if (report && log != null)

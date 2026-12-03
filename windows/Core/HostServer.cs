@@ -519,7 +519,9 @@ internal sealed class HostSession(HostServer server, SslStream ssl, Sender sende
                         if (prev.Length != pixels.Length) prev = new byte[pixels.Length];
                         pixels.CopyTo(prev);
                     }
-                    sender.Send(Proto.Frame, cap.EncodeJpeg(quality));
+                    // pakkaus säikeistössä: tähän säikeeseen ei saa syntyä WPF-ikkunaa (työpöydän vaihto)
+                    var c = cap;
+                    sender.Send(Proto.Frame, OffThread.Run(() => c.EncodeJpeg(quality)));
                     lastSent = t0;
                 }
                 double delay = 1.0 / fps - (sw.Elapsed.TotalSeconds - t0);

@@ -62,7 +62,8 @@ internal sealed unsafe class TileStreamer(
         double lastSend = -1, lastRectCheck = 0, statsStart = 0;
         long bytes = 0;
         int frames = 0, attempts = 0, blocked = 0, failures = 0;
-        double encodeMs = 0;
+        double encodeMs = 0, gdiSince = 0;
+        int reportedSwitchError = 0;
         int quality = targetQuality();
         try
         {
@@ -83,13 +84,22 @@ internal sealed unsafe class TileStreamer(
                 {
                     server.L(Loc.F("Työpöytä vaihtui: {0}", InputDesktop.CurrentInputName() ?? "?"));
                     src?.Dispose(); src = null;
-                    failures = 0;
+                    if (failures < HdrFailures) failures = 0;
+                }
+                ReportSwitchError(ref reportedSwitchError);
+                // palvelutila: GDI-varatapa (esim. DXGI ei ollut valmis kirjautumisen aikana) – kokeillaan DXGI:tä välillä uudelleen
+                if (src is GdiSource && InputDesktop.Follow && failures < HdrFailures && now - gdiSince > 30)
+                {
+                    src.Dispose(); src = null;
+                    failures = 4; // yksi DXGI-yritys, sitten takaisin GDI:hin
                 }
                 if (src == null)
                 {
-                    if (InputDesktop.Sync()) failures = 0;
+                    if (InputDesktop.Sync() && failures < HdrFailures) failures = 0;
+                    ReportSwitchError(ref reportedSwitchError);
                     src = Open(rect(), ref failures);
                     if (src == null) { Thread.Sleep(200); continue; }
+                    if (src is GdiSource) gdiSince = now;
                     grid = new TileGrid(src.Width, src.Height);
                     grid.MarkAll();
                     if (prev != null) System.Runtime.InteropServices.NativeMemory.Free(prev);
@@ -150,6 +160,18 @@ internal sealed unsafe class TileStreamer(
         }
     }
 
+    /// <summary>failures-arvo HDR-näytölle: DXGI:tä ei yritetä uudelleen.</summary>
+    private const int HdrFailures = 1000;
+
+    /// <summary>Kirjaa kerran, jos kaappaussäiettä ei saatu siirrettyä näkyvälle työpöydälle.</summary>
+    private void ReportSwitchError(ref int reported)
+    {
+        int err = InputDesktop.SwitchError;
+        if (err == reported) return;
+        reported = err;
+        if (err != 0) server.L(Loc.F("Kaappausta ei voitu siirtää näkyvälle työpöydälle (Windows-virhe {0})", err));
+    }
+
     private IFrameSource? Open(ScreenRect r, ref int failures)
     {
         if (failures < 5)
@@ -163,7 +185,7 @@ internal sealed unsafe class TileStreamer(
             }
             catch (HdrOutputException)
             {
-                failures = 5; // ei yritetä uudelleen: HDR-näytöllä DXGI-kuvan värit vääristyisivät
+                failures = HdrFailures; // ei yritetä uudelleen: HDR-näytöllä DXGI-kuvan värit vääristyisivät
                 server.L(Loc.T("Näytöllä on HDR käytössä, joten DXGI-kaappausta ei käytetä"));
             }
             catch (Exception e)
@@ -259,7 +281,8 @@ internal sealed unsafe class TileStreamer(
         }
 
         var jpegs = new byte[changed.Count][];
-        Parallel.For(0, changed.Count, i =>
+        // JPEG-pakkaus (WPF) säikeistössä: kaappaussäikeeseen ei saa syntyä ikkunaa, jotta se voi vaihtaa työpöytää
+        OffThread.For(changed.Count, i =>
         {
             var (x, y, w, h) = changed[i];
             var bmp = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null,
