@@ -12,6 +12,9 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.17.2 – 04.12.2026
+- Palvelin hyväksyy kirjoitetun tekstin (`"text"`-viesti, ready-viestissä `"text": true`), esim. Android-sovelluksen näppäimistöltä. Merkki lähetetään näppäimenä kohdekoneen näppäimistöasettelulla, myös vaihto- ja AltGr-merkit, joten teksti toimii myös kirjautumisruudussa ja UAC-kehotteessa. Muut merkit lähetetään Unicode-merkkeinä. Rivinvaihto on Enter ja sarkain Tab.
+
 ## 2.17.1 – 04.12.2026
 - Etäikkunan yhteyspalkki ei enää peitä etäkoneen yläreunaa. Aiemmin palkki tuli näkyviin aina, kun hiiri vietiin ikkunan yläreunaan, ja esti esimerkiksi selaimen välilehtipainikkeiden käytön. Nyt reunassa on vain pieni kahva (• • •). Palkki avautuu kahvaa napsauttamalla ja sulkeutuu, kun hiiri poistuu palkilta tai etänäkymää napsautetaan. Kahvan voi vetää mihin kohtaan tahansa ylä- tai alareunassa, ja paikka muistetaan (`viewer.json`).
 - Yhteyspalkki on lyhyempi: painikkeet *Ctrl+Alt+Del*, *Tiedosto…*, *Koko näyttö* ja *Katkaise*. Tilatieto lyhennetään tarvittaessa. Ilmoitukset, kuten vastaanotettu tiedosto, avaavat palkin hetkeksi.

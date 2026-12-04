@@ -13,7 +13,7 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
     private const uint InputMouse = 0, InputKeyboard = 1;
     private const uint Move = 0x1, LeftDown = 0x2, LeftUp = 0x4, RightDown = 0x8, RightUp = 0x10, MiddleDown = 0x20, MiddleUp = 0x40;
     private const uint Wheel = 0x800, HWheel = 0x1000, VirtualDesk = 0x4000, Absolute = 0x8000;
-    private const uint KeyExtended = 0x1, KeyUp = 0x2;
+    private const uint KeyExtended = 0x1, KeyUp = 0x2, KeyUnicode = 0x4;
 
     /// <summary>Näppäimet, jotka tarvitsevat "extended"-lipun.</summary>
     public static readonly HashSet<int> ExtendedVk = [0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2C, 0x2D, 0x2E, 0x5B, 0x5C, 0x5D, 0x6F, 0x90, 0xA3, 0xA5];
@@ -103,6 +103,51 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
 
     private bool Held(params int[] vks) => vks.Any(keys.Contains);
 
+    /// <summary>Kirjoitetun tekstin enimmäispituus yhdessä viestissä.</summary>
+    public const int MaxText = 1000;
+
+    /// <summary>
+    /// Kirjoittaa tekstin (esim. Androidin näppäimistöltä). Merkki lähetetään näppäimenä, jos se löytyy kohdekoneen
+    /// näppäimistöasettelusta (toimii myös kirjautumisruudussa ja UAC-kehotteessa), muuten Unicode-merkkinä.
+    /// Rivinvaihto on Enter ja sarkain Tab.
+    /// </summary>
+    public void Text(string text)
+    {
+        if (text.Length > MaxText) text = text[..MaxText];
+        foreach (char c in text)
+        {
+            if (c == '\r') continue;
+            if (c == '\n') { Tap(0x0D); continue; }
+            if (c == '\t') { Tap(0x09); continue; }
+            short scan = VkKeyScanW(c);
+            int vk = scan & 0xFF, shift = (scan >> 8) & 0xFF;
+            if (scan != -1 && vk != 0xFF && shift is 0 or 1 or 6)
+            {
+                // 1 = vaihto, 6 = AltGr (Ctrl+Alt), esim. @ ja € suomalaisella näppäimistöllä
+                if ((shift & 2) != 0) Key(0x11, true);
+                if ((shift & 4) != 0) Key(0x12, true);
+                if ((shift & 1) != 0) Key(0x10, true);
+                Tap(vk);
+                if ((shift & 1) != 0) Key(0x10, false);
+                if ((shift & 4) != 0) Key(0x12, false);
+                if ((shift & 2) != 0) Key(0x11, false);
+            }
+            else Unicode(c);
+        }
+    }
+
+    private void Tap(int vk) { Key(vk, true); Key(vk, false); }
+
+    private void Unicode(char c)
+    {
+        foreach (bool down in new[] { true, false })
+        {
+            var inp = new INPUT { type = InputKeyboard };
+            inp.u.ki = new KEYBDINPUT { wVk = 0, wScan = c, dwFlags = KeyUnicode | (down ? 0 : KeyUp) };
+            Inject(ref inp);
+        }
+    }
+
     public void ReleaseAll()
     {
         foreach (var vk in keys.ToList()) Key(vk, false);
@@ -118,6 +163,7 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
             case "button": Button(ev.Str("button") ?? "", ev.Bool("down"), ev.Num("x") ?? 0, ev.Num("y") ?? 0); break;
             case "wheel": Scroll(ev.Int("delta", 0), ev.Bool("horizontal")); break;
             case "key": Key(ev.Int("vk", 0), ev.Bool("down")); break;
+            case "text": Text(ev.Str("text") ?? ""); break;
         }
     }
 
@@ -138,6 +184,8 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
     // SendInput palauttaa lähetettyjen syötteiden määrän; 0 = hylätty (tarkista GetLastError)
     [DllImport("user32.dll")]
     private static extern uint MapVirtualKeyW(uint code, uint mapType);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern short VkKeyScanW(char ch);
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 }

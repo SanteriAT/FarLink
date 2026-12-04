@@ -56,6 +56,8 @@ class Connection internal constructor(
     val audioOn: Boolean,
     /** Leikepöydän synkronointi on käytössä (neuvoteltu ready-viestissä). */
     val clipboardOn: Boolean,
+    /** Palvelin hyväksyy kirjoitetun tekstin ("text"-viesti, FarLink 2.17.2 ja uudemmat). */
+    val textInput: Boolean = false,
 ) {
     private val writeLock = Any()
 
@@ -222,6 +224,7 @@ suspend fun openConnection(
             fingerprint = fp,
             audioOn = ready.optBoolean("audio", false),
             clipboardOn = ready.optBoolean("clipboard", false),
+            textInput = ready.optBoolean("text", false),
         )
     } catch (e: Exception) {
         raw.close()
