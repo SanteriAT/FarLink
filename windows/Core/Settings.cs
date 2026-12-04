@@ -159,6 +159,8 @@ public sealed class ViewerSettings
     public double BarX { get; set; } = 0.5;
     /// <summary>Kahva ikkunan alareunassa (muuten yläreunassa).</summary>
     public bool BarBottom { get; set; }
+    /// <summary>Kahva piilossa: palkki avautuu, kun hiiri pysähtyy ikkunan yläreunan keskelle.</summary>
+    public bool HideHandle { get; set; }
     public void Save() => Store.Save(File, this);
     public static ViewerSettings Load() => Store.Load<ViewerSettings>(File);
 }
