@@ -25,6 +25,12 @@ public sealed class ViewerWindow : Window
     private readonly ViewerSettings barPos = ViewerSettings.Load();
     private Point dragStart;
     private bool dragging;
+    /// <summary>Hiiri kahvan päällä tai piilotetun kahvan alueella: palkki avautuu pienen viiveen jälkeen.</summary>
+    private readonly System.Windows.Threading.DispatcherTimer hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private Chip? handleToggle;
+    private const double HandleIdleOpacity = 0.3;
+    /// <summary>Piilotetun kahvan alue yläreunan keskellä (leveys ja korkeus DIP-yksikköinä).</summary>
+    private const double HotZoneWidth = 160, HotZoneHeight = 6;
     private readonly TextBlock info;
     private WriteableBitmap? bitmap;
     private volatile bool closed;
@@ -99,6 +105,8 @@ public sealed class ViewerWindow : Window
         bar.Children.Add(Ui.Small("Ctrl+Alt+Del", SendCtrlAltDel).M(0, 0, 6, 0));
         bar.Children.Add(Ui.Small("Tiedosto…", PickAndSend).M(0, 0, 6, 0));
         bar.Children.Add(Ui.Small("Koko näyttö", ToggleFullscreen).M(0, 0, 6, 0));
+        handleToggle = Ui.Small(barPos.HideHandle ? "Näytä kahva" : "Piilota kahva", ToggleHandle);
+        bar.Children.Add(handleToggle.M(0, 0, 6, 0));
         bar.Children.Add(Ui.Small("Katkaise", Close, danger: true));
         noteTimer.Tick += (_, _) =>
         {
@@ -124,14 +132,15 @@ public sealed class ViewerWindow : Window
             Width = 44, Height = 14, CornerRadius = new CornerRadius(7),
             Background = new SolidColorBrush(Color.FromArgb(0xC0, 0x1C, 0x1C, 0x24)),
             BorderBrush = Glass.B(Color.FromArgb(0x50, 255, 255, 255)), BorderThickness = new Thickness(1),
-            Cursor = Cursors.Hand, Opacity = 0.55,
-            ToolTip = Loc.T("Yhteyspalkki: napsauta avataksesi, vedä siirtääksesi"),
+            Cursor = Cursors.Hand, Opacity = HandleIdleOpacity,
+            ToolTip = Loc.T("Yhteyspalkki: avautuu, kun hiiri on kahvan päällä. Vedä siirtääksesi."),
             Child = new TextBlock
             {
                 Text = "• • •", FontSize = 8, Foreground = Brushes.White,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         };
+        if (barPos.HideHandle) { handle.Opacity = 0; handle.IsHitTestVisible = false; }
         var overlay = new Canvas { ClipToBounds = true }; // ei taustaa: vain kahva ja palkki ottavat hiiren
         overlay.Children.Add(toolbar);
         overlay.Children.Add(handle);
@@ -142,11 +151,32 @@ public sealed class ViewerWindow : Window
 
         rootGrid.SizeChanged += (_, _) => PlaceBar();
         toolbar.SizeChanged += (_, _) => PlaceBar();
-        handle.MouseEnter += (_, _) => handle.Opacity = 1;
-        handle.MouseLeave += (_, _) => { handle.Opacity = 0.55; if (toolbarShown) _ = CollapseSoon(); };
+        // hiiri kahvan päällä avaa palkin (pieni viive, ettei ohi kulkeva hiiri avaa sitä)
+        hoverTimer.Tick += (_, _) =>
+        {
+            hoverTimer.Stop();
+            if (handle.IsMouseOver || InHotZone(Mouse.GetPosition(rootGrid))) { ShowToolbar(true); openedByHover = true; }
+        };
+        handle.MouseEnter += (_, _) => { handle.Opacity = 1; if (!dragging) hoverTimer.Start(); };
+        handle.MouseLeave += (_, _) =>
+        {
+            handle.Opacity = barPos.HideHandle ? 0 : HandleIdleOpacity;
+            hoverTimer.Stop();
+            if (toolbarShown) _ = CollapseSoon();
+        };
+        // piilotettu kahva: hiiren pysähtyminen yläreunan keskelle avaa palkin (napsautukset menevät silti etäkoneelle)
+        image.MouseMove += (_, e) =>
+        {
+            // hiirellä avattu palkki sulkeutuu, kun hiiri siirtyy siitä selvästi poispäin
+            if (toolbarShown && openedByHover) { _ = CollapseSoon(); return; }
+            if (!barPos.HideHandle || toolbarShown) return;
+            if (InHotZone(e.GetPosition(rootGrid))) { if (!hoverTimer.IsEnabled) hoverTimer.Start(); }
+            else hoverTimer.Stop();
+        };
         toolbar.MouseLeave += (_, _) => _ = CollapseSoon();
         handle.MouseLeftButtonDown += (_, e) =>
         {
+            hoverTimer.Stop();
             dragStart = e.GetPosition(rootGrid);
             dragging = false;
             handle.CaptureMouse();
@@ -170,7 +200,13 @@ public sealed class ViewerWindow : Window
                 dragging = false;
                 try { barPos.Save(); } catch { /* ei kriittinen */ }
             }
-            else ShowToolbar(!toolbarShown);
+            else
+            {
+                // napsautus kiinnittää palkin auki (tai sulkee sen); hiirellä avattu palkki kiinnittyy
+                bool show = !toolbarShown || openedByHover;
+                ShowToolbar(show);
+                openedByHover = false;
+            }
             e.Handled = true;
         };
         image.PreviewMouseDown += (_, _) => ShowToolbar(false); // napsautus etänäkymään sulkee palkin
@@ -226,16 +262,41 @@ public sealed class ViewerWindow : Window
     {
         if (show == toolbarShown) return;
         toolbarShown = show;
+        if (!show) openedByHover = false;
         toolbar.IsHitTestVisible = show;
         if (show) PlaceBar();
         toolbar.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(150)));
     }
 
     /// <summary>Sulkee palkin hetken päästä, jos hiiri ei palaa palkin tai kahvan päälle.</summary>
+    /// <summary>Piilottaa kahvan tai tuo sen takaisin. Piilotettuna palkki avautuu yläreunan keskeltä.</summary>
+    private void ToggleHandle()
+    {
+        barPos.HideHandle = !barPos.HideHandle;
+        try { barPos.Save(); } catch { /* ei kriittinen */ }
+        if (handleToggle != null) handleToggle.Label = barPos.HideHandle ? Loc.T("Näytä kahva") : Loc.T("Piilota kahva");
+        handle.Opacity = barPos.HideHandle ? 0 : HandleIdleOpacity;
+        handle.IsHitTestVisible = !barPos.HideHandle;
+        PlaceBar();
+        if (barPos.HideHandle) ShowNote(Loc.T("Kahva piilotettu: vie hiiri ikkunan yläreunan keskelle avataksesi palkin."));
+    }
+
+    private bool InHotZone(Point p)
+    {
+        double w = rootGrid.ActualWidth;
+        return barPos.HideHandle && p.Y >= 0 && p.Y < HotZoneHeight && Math.Abs(p.X - w / 2) < HotZoneWidth / 2;
+    }
+
+    private bool openedByHover, collapsePending;
+
     private async Task CollapseSoon()
     {
+        if (collapsePending) return;
+        collapsePending = true;
         await Task.Delay(700);
-        if (!toolbar.IsMouseOver && !handle.IsMouseOver && note.Visibility != Visibility.Visible) ShowToolbar(false);
+        collapsePending = false;
+        if (!toolbar.IsMouseOver && !handle.IsMouseOver && !InHotZone(Mouse.GetPosition(rootGrid)) && note.Visibility != Visibility.Visible)
+            ShowToolbar(false);
     }
 
     private async Task HideLater()
@@ -249,14 +310,17 @@ public sealed class ViewerWindow : Window
     {
         double w = rootGrid.ActualWidth, h = rootGrid.ActualHeight;
         if (w <= 0 || h <= 0) return;
-        double hx = Math.Clamp(barPos.BarX * w - handle.Width / 2, 2, Math.Max(2, w - handle.Width - 2));
-        double hy = barPos.BarBottom ? h - handle.Height - 2 : 2;
+        // piilotettu kahva on aina yläreunan keskellä, ettei sitä voi kadottaa
+        bool hidden = barPos.HideHandle;
+        double hx = hidden ? (w - handle.Width) / 2 : Math.Clamp(barPos.BarX * w - handle.Width / 2, 2, Math.Max(2, w - handle.Width - 2));
+        bool bottom = !hidden && barPos.BarBottom;
+        double hy = bottom ? h - handle.Height - 2 : 2;
         Canvas.SetLeft(handle, hx);
         Canvas.SetTop(handle, hy);
         toolbar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double tw = toolbar.DesiredSize.Width, th = toolbar.DesiredSize.Height;
         double tx = Math.Clamp(hx + handle.Width / 2 - tw / 2, 6, Math.Max(6, w - tw - 6));
-        double ty = barPos.BarBottom ? Math.Max(0, hy - th - 6) : hy + handle.Height + 6;
+        double ty = bottom ? Math.Max(0, hy - th - 6) : hy + handle.Height + 6;
         Canvas.SetLeft(toolbar, tx);
         Canvas.SetTop(toolbar, ty);
     }

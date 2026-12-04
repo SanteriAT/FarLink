@@ -25,6 +25,7 @@ Vaatimukset: Android Studio (sisältää JDK:n), Android SDK 35, minSdk 29 (Andr
 
 ## Muutokset
 
+- **1.1.1:** ä, ö ja å toimivat myös vanhemman palvelimen kanssa (suomalainen tai ruotsalainen näppäimistö kohdekoneella). Jos kohdekoneen FarLink on vanhempi kuin 2.17.2, sovellus kertoo siitä.
 - **1.1.0:** valikkopainike on pienempi, läpikuultava ja siirrettävä. Lisäksi tulivat näppäimistö, erikoisnäppäimet ja Ctrl+Alt+Del.
 
 ## Rajoitukset

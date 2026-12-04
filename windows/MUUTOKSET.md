@@ -12,6 +12,11 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.17.3 – 04.12.2026
+- Korjaus: Androidilta kirjoitetut ä, ö ja å eivät menneet perille. Merkit muunnettiin näppäimiksi palvelun oman näppäimistöasettelun mukaan, joka voi olla eri kuin käyttäjän (esim. englanti). Nyt asettelu luetaan edustalla olevasta ikkunasta, myös kirjautumisruudussa. Lokiin kirjataan kerran istunnossa, miten ensimmäinen erikoismerkki lähetettiin (diagnostiikka).
+- Yhteyspalkki avautuu taas hiirellä: kun hiiri on hetken kahvan päällä, palkki avautuu, ja se sulkeutuu, kun hiiri siirtyy pois. Kahvan napsautus kiinnittää palkin auki. Kahva on läpikuultavampi (30 %).
+- Kahvan voi piilottaa palkin *Piilota kahva* -painikkeella. Piilotettuna kahva on aina ikkunan yläreunan keskellä, eikä sitä näy: palkki avautuu, kun hiiri pysähtyy yläreunan keskelle (160 × 6 pikseliä). Napsautukset siinä kohdassa menevät silti etäkoneelle. *Näytä kahva* palauttaa sen. Valinta muistetaan.
+
 ## 2.17.2 – 04.12.2026
 - Palvelin hyväksyy kirjoitetun tekstin (`"text"`-viesti, ready-viestissä `"text": true`), esim. Android-sovelluksen näppäimistöltä. Merkki lähetetään näppäimenä kohdekoneen näppäimistöasettelulla, myös vaihto- ja AltGr-merkit, joten teksti toimii myös kirjautumisruudussa ja UAC-kehotteessa. Muut merkit lähetetään Unicode-merkkeinä. Rivinvaihto on Enter ja sarkain Tab.
 

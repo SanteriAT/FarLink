@@ -25,8 +25,8 @@ android {
         // TLS 1.3 vaaditaan (palvelin käyttää vain TLS 1.3:a), ja se on Androidilla 10 (API 29) alkaen.
         minSdk = 29
         targetSdk = 35
-        versionCode = 22
-        versionName = "1.1.0"
+        versionCode = 23
+        versionName = "1.1.1"
     }
 
     signingConfigs {
