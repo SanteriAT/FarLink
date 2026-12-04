@@ -528,6 +528,8 @@ public sealed partial class MainWindow
             Ui.Title("Tunnetut palvelimet", "Varmenteet, jotka on hyväksytty ensimmäisellä yhteydellä", 16),
             knownList)));
 
+        page.Children.Add(UpdatesCard());
+
         var folder = Ui.Small("Avaa asetuskansio", () => Process.Start(new ProcessStartInfo(Store.DataDir) { UseShellExecute = true }));
         page.Children.Add(Ui.Card(Ui.Col(
             Ui.Title("Tietoja", $"{Program.AppName} {Program.Version}", 16),

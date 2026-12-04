@@ -12,6 +12,11 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.17.0 – 04.12.2026
+- **Päivitysten tarkistus GitHubista.** Ohjelma tarkistaa käynnistyessään ja kerran päivässä, onko GitHubissa (SanteriAT/FarLink) julkaistu uudempi versio. Esijulkaisut ja luonnokset ohitetaan. Kun uusi versio löytyy, ohjelma näyttää julkaisun tiedot ja vaihtoehdot *Myöhemmin*, *Ohita tämä versio*, *Näytä julkaisu* ja *Asenna päivitys*. Jos ohjelma on piilotettuna ilmoitusalueella, se näyttää Windowsin ilmoituksen.
+- *Asenna päivitys* lataa julkaisun asennusohjelman ja tarkistaa sen SHA256-tarkistussumman julkaisun `.sha256`- tai `SHA256SUMS.txt`-tiedostosta. Sen jälkeen se käynnistää asennusohjelman (järjestelmänvalvojan kehote) ja sulkee ohjelman. Ilman täsmäävää tarkistussummaa asennusohjelmaa ei ajeta. Kannettavassa versiossa tarjotaan julkaisusivua.
+- Asetukset-välilehdellä on Päivitykset-kortti: automaattisen tarkistuksen kytkin, tila, *Tarkista nyt* ja linkki julkaisuihin.
+
 ## 2.16.5 – 04.12.2026
 - Asennusohjelmassa on lisenssisivu: FarLink on julkaistu MIT-lisenssillä (© 2026 Santeri Ala-Turkia). Lisenssiteksti asennetaan ohjelmakansioon tiedostoksi `LICENSE.txt`, ja tekijänoikeus näkyy asennusohjelman tiedoissa.
 

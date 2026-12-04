@@ -25,6 +25,7 @@ Kansiossa [`windows/`](windows/) on natiivi WPF-sovellus EQ16-lasityylillä (ani
   - *Säännöt*: lähtevät ja saapuvat IP-säännöt.
   - *Palvelin*: jaa tämä kone, tila, salasana, palomuurisääntö, oman näytön jakamisen sekä äänen ja leikepöydän salliminen, tiedostot ja tapahtumaloki.
   - *Asetukset*: väriteema, tunnetut palvelimet ja tietoja.
+- **Päivitykset:** ohjelma tarkistaa käynnistyessään ja kerran päivässä GitHubin julkaisuista, onko uudempi versio saatavilla. Päivitys asennetaan vain, kun käyttäjä hyväksyy sen. Asennusohjelman SHA256-tarkistussumma tarkistetaan ennen ajoa. Tarkistuksen voi kytkeä pois Asetukset-välilehdeltä.
 - Asetukset tallentuvat kansioon `%APPDATA%\FarLink`.
 - Protokolla on sama kuin alla kuvatussa Python-versiossa, joten versiot toimivat ristiin.
 - **Uusi versio:** nosta `<Version>` tiedostossa `windows\Etayhteys.csproj` ja aja `windows\build.ps1`. Skripti ei korvaa jo rakennettua versiota. Se vaatii .NET 11 SDK:n ja Inno Setup 6:n. Sovelluskuvake luodaan komennolla `python windows\tools\make_icon.py`.
