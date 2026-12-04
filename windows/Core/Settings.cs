@@ -134,6 +134,18 @@ public sealed class WindowPlacement
     public bool Maximized { get; set; }
 }
 
+/// <summary>Etäikkunan yhteyspalkin paikka (oma tiedosto, ettei pääikkunan asetusten tallennus korvaa sitä).</summary>
+public sealed class ViewerSettings
+{
+    public const string File = "viewer.json";
+    /// <summary>Kahvan vaakasijainti ikkunan leveydestä (0 = vasen reuna, 1 = oikea reuna).</summary>
+    public double BarX { get; set; } = 0.5;
+    /// <summary>Kahva ikkunan alareunassa (muuten yläreunassa).</summary>
+    public bool BarBottom { get; set; }
+    public void Save() => Store.Save(File, this);
+    public static ViewerSettings Load() => Store.Load<ViewerSettings>(File);
+}
+
 public sealed class UiSettings
 {
     public const string File = "ui.json";

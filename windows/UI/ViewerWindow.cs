@@ -19,6 +19,12 @@ public sealed class ViewerWindow : Window
     private bool reconnecting;
     private readonly Image image = new() { Stretch = Stretch.Uniform };
     private readonly Border toolbar;
+    /// <summary>Pieni kahva ikkunan reunassa: napsautus avaa yhteyspalkin, vetäminen siirtää sitä.</summary>
+    private readonly Border handle;
+    private readonly Grid rootGrid;
+    private readonly ViewerSettings barPos = ViewerSettings.Load();
+    private Point dragStart;
+    private bool dragging;
     private readonly TextBlock info;
     private WriteableBitmap? bitmap;
     private volatile bool closed;
@@ -84,34 +90,90 @@ public sealed class ViewerWindow : Window
         info = Ui.Text("", 12, Glass.TextDim);
         info.VerticalAlignment = VerticalAlignment.Center;
         info.TextWrapping = TextWrapping.NoWrap;
+        info.TextTrimming = TextTrimming.CharacterEllipsis;
+        info.MaxWidth = 240;
         var bar = new StackPanel { Orientation = Orientation.Horizontal };
         bar.Children.Add(Ui.Dot(Glass.Ok).M(2, 0, 10, 0));
         bar.Children.Add(info.M(0, 0, 14, 0));
         bar.Children.Add(note);
         bar.Children.Add(Ui.Small("Ctrl+Alt+Del", SendCtrlAltDel).M(0, 0, 6, 0));
-        bar.Children.Add(Ui.Small("Lähetä tiedosto…", PickAndSend).M(0, 0, 6, 0));
-        bar.Children.Add(Ui.Small("Koko näyttö  F11", ToggleFullscreen).M(0, 0, 6, 0));
+        bar.Children.Add(Ui.Small("Tiedosto…", PickAndSend).M(0, 0, 6, 0));
+        bar.Children.Add(Ui.Small("Koko näyttö", ToggleFullscreen).M(0, 0, 6, 0));
         bar.Children.Add(Ui.Small("Katkaise", Close, danger: true));
-        noteTimer.Tick += (_, _) => { noteTimer.Stop(); note.Visibility = Visibility.Collapsed; };
+        noteTimer.Tick += (_, _) =>
+        {
+            noteTimer.Stop();
+            note.Visibility = Visibility.Collapsed;
+            if (toolbar?.IsMouseOver != true && handle?.IsMouseOver != true) ShowToolbar(false);
+        };
         // tiedostot voi pudottaa etäikkunaan
         AllowDrop = true;
         DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
         Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] paths) SendPaths(paths); e.Handled = true; };
+        // Yhteyspalkki avautuu vain kahvasta, ei hiiren viemisestä yläreunaan: etäkoneen yläreunan painikkeet
+        // (esim. selaimen välilehdet) jäävät käytettäviksi. Kahvan voi vetää mihin kohtaan tahansa ylä- tai alareunassa.
         toolbar = new Border
         {
-            Child = bar, CornerRadius = new CornerRadius(20), Padding = new Thickness(12, 6, 6, 6),
+            Child = bar, CornerRadius = new CornerRadius(18), Padding = new Thickness(10, 5, 5, 5),
             Background = new LinearGradientBrush(Glass.A(Glass.C(Glass.Theme.DialogTop), 0xE6), Glass.A(Glass.C(Glass.Theme.DialogBottom), 0xE6), 0),
             BorderBrush = Glass.B(Color.FromArgb(0x40, 255, 255, 255)), BorderThickness = new Thickness(1),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 10, 0, 0), Opacity = 0, IsHitTestVisible = false,
+            Opacity = 0, IsHitTestVisible = false,
         };
-        var root = new Grid { Background = Brushes.Black };
-        root.Children.Add(image);
-        root.Children.Add(toolbar);
-        Content = root;
+        handle = new Border
+        {
+            Width = 44, Height = 14, CornerRadius = new CornerRadius(7),
+            Background = new SolidColorBrush(Color.FromArgb(0xC0, 0x1C, 0x1C, 0x24)),
+            BorderBrush = Glass.B(Color.FromArgb(0x50, 255, 255, 255)), BorderThickness = new Thickness(1),
+            Cursor = Cursors.Hand, Opacity = 0.55,
+            ToolTip = Loc.T("Yhteyspalkki: napsauta avataksesi, vedä siirtääksesi"),
+            Child = new TextBlock
+            {
+                Text = "• • •", FontSize = 8, Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        var overlay = new Canvas { ClipToBounds = true }; // ei taustaa: vain kahva ja palkki ottavat hiiren
+        overlay.Children.Add(toolbar);
+        overlay.Children.Add(handle);
+        rootGrid = new Grid { Background = Brushes.Black };
+        rootGrid.Children.Add(image);
+        rootGrid.Children.Add(overlay);
+        Content = rootGrid;
 
-        root.MouseMove += (_, e) => ShowToolbar(e.GetPosition(root).Y < 56);
-        root.MouseLeave += (_, _) => ShowToolbar(false);
+        rootGrid.SizeChanged += (_, _) => PlaceBar();
+        toolbar.SizeChanged += (_, _) => PlaceBar();
+        handle.MouseEnter += (_, _) => handle.Opacity = 1;
+        handle.MouseLeave += (_, _) => { handle.Opacity = 0.55; if (toolbarShown) _ = CollapseSoon(); };
+        toolbar.MouseLeave += (_, _) => _ = CollapseSoon();
+        handle.MouseLeftButtonDown += (_, e) =>
+        {
+            dragStart = e.GetPosition(rootGrid);
+            dragging = false;
+            handle.CaptureMouse();
+            e.Handled = true;
+        };
+        handle.MouseMove += (_, e) =>
+        {
+            if (!handle.IsMouseCaptured) return;
+            var p = e.GetPosition(rootGrid);
+            if (!dragging && (p - dragStart).Length < 5) return;
+            dragging = true;
+            if (rootGrid.ActualWidth > 0) barPos.BarX = Math.Clamp(p.X / rootGrid.ActualWidth, 0, 1);
+            barPos.BarBottom = p.Y > rootGrid.ActualHeight / 2;
+            PlaceBar();
+        };
+        handle.MouseLeftButtonUp += (_, e) =>
+        {
+            handle.ReleaseMouseCapture();
+            if (dragging)
+            {
+                dragging = false;
+                try { barPos.Save(); } catch { /* ei kriittinen */ }
+            }
+            else ShowToolbar(!toolbarShown);
+            e.Handled = true;
+        };
+        image.PreviewMouseDown += (_, _) => ShowToolbar(false); // napsautus etänäkymään sulkee palkin
         image.MouseMove += OnMouseMove;
         image.MouseDown += OnMouseDown;
         image.MouseUp += OnMouseUp;
@@ -165,13 +227,38 @@ public sealed class ViewerWindow : Window
         if (show == toolbarShown) return;
         toolbarShown = show;
         toolbar.IsHitTestVisible = show;
-        toolbar.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(180)));
+        if (show) PlaceBar();
+        toolbar.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, TimeSpan.FromMilliseconds(150)));
+    }
+
+    /// <summary>Sulkee palkin hetken päästä, jos hiiri ei palaa palkin tai kahvan päälle.</summary>
+    private async Task CollapseSoon()
+    {
+        await Task.Delay(700);
+        if (!toolbar.IsMouseOver && !handle.IsMouseOver && note.Visibility != Visibility.Visible) ShowToolbar(false);
     }
 
     private async Task HideLater()
     {
         await Task.Delay(2500);
-        if (Mouse.GetPosition(this).Y > 56 || !IsMouseOver) ShowToolbar(false);
+        if (!toolbar.IsMouseOver && !handle.IsMouseOver) ShowToolbar(false);
+    }
+
+    /// <summary>Kahva tallennettuun kohtaan ylä- tai alareunassa ja palkki sen viereen ikkunan sisälle.</summary>
+    private void PlaceBar()
+    {
+        double w = rootGrid.ActualWidth, h = rootGrid.ActualHeight;
+        if (w <= 0 || h <= 0) return;
+        double hx = Math.Clamp(barPos.BarX * w - handle.Width / 2, 2, Math.Max(2, w - handle.Width - 2));
+        double hy = barPos.BarBottom ? h - handle.Height - 2 : 2;
+        Canvas.SetLeft(handle, hx);
+        Canvas.SetTop(handle, hy);
+        toolbar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double tw = toolbar.DesiredSize.Width, th = toolbar.DesiredSize.Height;
+        double tx = Math.Clamp(hx + handle.Width / 2 - tw / 2, 6, Math.Max(6, w - tw - 6));
+        double ty = barPos.BarBottom ? Math.Max(0, hy - th - 6) : hy + handle.Height + 6;
+        Canvas.SetLeft(toolbar, tx);
+        Canvas.SetTop(toolbar, ty);
     }
 
     /// <summary>Tila päänäkymälle: kuvanopeus ja viive tai yhteyden palautuminen.</summary>
@@ -329,6 +416,7 @@ public sealed class ViewerWindow : Window
         if (closed) return;
         note.Text = msg;
         note.Visibility = Visibility.Visible;
+        ShowToolbar(true); // ilmoitus näkyy palkissa
         noteTimer.Stop();
         noteTimer.Start();
     }
