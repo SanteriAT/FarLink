@@ -12,6 +12,9 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.16.5 – 04.12.2026
+- Asennusohjelmassa on lisenssisivu: FarLink on julkaistu MIT-lisenssillä (© 2026 Santeri Ala-Turkia). Lisenssiteksti asennetaan ohjelmakansioon tiedostoksi `LICENSE.txt`, ja tekijänoikeus näkyy asennusohjelman tiedoissa.
+
 ## 2.16.4 – 03.12.2026
 - Korjaus: asennusohjelma ei poistanut aiempia versioita. Aiemmat versiot ovat nyt oletuksena valittuina, ja ne poistetaan **ennen** uuden version asennusta. Sivulla *Aiemmat versiot* voi poistaa rastin, jos haluaa pitää version rinnakkain. Hiljaisessa asennuksessa (`/S`) aiemmat versiot poistetaan, ja `/POISTAVANHAT=0` jättää ne paikalleen.
 - NSIS-asennusohjelma ajaa ensin vanhan version oman poisto-ohjelman. Jos versio jää silti rekisteriin (poisto-ohjelma puuttuu tai epäonnistuu), sen kansio, pikakuvakkeet, palomuurisääntö ja rekisteritieto poistetaan suoraan. Vaiheet kirjataan tiedostoon `asennusloki.txt` asennuskansiossa.
