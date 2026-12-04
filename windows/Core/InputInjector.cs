@@ -83,7 +83,10 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
 
     public void Scroll(int delta, bool horizontal) => SendMouse(0, 0, unchecked((uint)delta), horizontal ? HWheel : Wheel);
 
-    public void Key(int vk, bool down)
+    public void Key(int vk, bool down) => Key(vk, down, IntPtr.Zero);
+
+    /// <param name="layout">Näppäimistöasettelu, jonka mukaan näppäimen paikkakoodi lasketaan (0 = tämän säikeen asettelu).</param>
+    private void Key(int vk, bool down, IntPtr layout)
     {
         if (vk is <= 0 or >= 256) return;
         // Ctrl+Alt+Del (tai Ctrl+Alt+End kuten etätyöpöydässä): Windows ei hyväksy sitä SendInputilla,
@@ -96,7 +99,8 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
         uint flags = down ? 0 : KeyUp;
         if (ExtendedVk.Contains(vk)) flags |= KeyExtended;
         var inp = new INPUT { type = InputKeyboard };
-        inp.u.ki = new KEYBDINPUT { wVk = (ushort)vk, wScan = (ushort)MapVirtualKeyW((uint)vk, 0), dwFlags = flags };
+        uint scanCode = layout != IntPtr.Zero ? MapVirtualKeyExW((uint)vk, 0, layout) : MapVirtualKeyW((uint)vk, 0);
+        inp.u.ki = new KEYBDINPUT { wVk = (ushort)vk, wScan = (ushort)scanCode, dwFlags = flags };
         Inject(ref inp);
         if (down) keys.Add(vk); else keys.Remove(vk);
     }
@@ -106,37 +110,63 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
     /// <summary>Kirjoitetun tekstin enimmäispituus yhdessä viestissä.</summary>
     public const int MaxText = 1000;
 
+    private bool loggedText;
+
     /// <summary>
-    /// Kirjoittaa tekstin (esim. Androidin näppäimistöltä). Merkki lähetetään näppäimenä, jos se löytyy kohdekoneen
-    /// näppäimistöasettelusta (toimii myös kirjautumisruudussa ja UAC-kehotteessa), muuten Unicode-merkkinä.
-    /// Rivinvaihto on Enter ja sarkain Tab.
+    /// Kirjoittaa tekstin (esim. Androidin näppäimistöltä). Merkki lähetetään näppäimenä sen ikkunan
+    /// näppäimistöasettelulla, joka on edustalla (toimii myös kirjautumisruudussa ja UAC-kehotteessa), muuten
+    /// Unicode-merkkinä. Asettelu luetaan edustan ikkunasta, koska palvelun oma asettelu voi olla eri (esim. englanti),
+    /// jolloin ä, ö ja å eivät löytyisi tai menisivät väärälle näppäimelle. Rivinvaihto on Enter ja sarkain Tab.
     /// </summary>
     public void Text(string text)
     {
         if (text.Length > MaxText) text = text[..MaxText];
+        InputDesktop.SyncThrottled();
+        var layout = TargetLayout();
         foreach (char c in text)
         {
             if (c == '\r') continue;
-            if (c == '\n') { Tap(0x0D); continue; }
-            if (c == '\t') { Tap(0x09); continue; }
-            short scan = VkKeyScanW(c);
+            if (c == '\n') { Tap(0x0D, layout); continue; }
+            if (c == '\t') { Tap(0x09, layout); continue; }
+            short scan = VkKeyScanExW(c, layout);
             int vk = scan & 0xFF, shift = (scan >> 8) & 0xFF;
-            if (scan != -1 && vk != 0xFF && shift is 0 or 1 or 6)
+            bool asKey = scan != -1 && vk != 0xFF && shift is 0 or 1 or 6;
+            if (!loggedText && c > 0x7F)
+            {
+                loggedText = true; // yksi diagnostiikkarivi istuntoa kohden
+                log?.Invoke(asKey
+                    ? Loc.F("Teksti: merkki {0} näppäimenä 0x{1:X2} (asettelu {2:X8})", c, vk, (long)layout & 0xFFFFFFFF)
+                    : Loc.F("Teksti: merkki {0} Unicode-merkkinä (asettelu {1:X8})", c, (long)layout & 0xFFFFFFFF));
+            }
+            if (asKey)
             {
                 // 1 = vaihto, 6 = AltGr (Ctrl+Alt), esim. @ ja € suomalaisella näppäimistöllä
-                if ((shift & 2) != 0) Key(0x11, true);
-                if ((shift & 4) != 0) Key(0x12, true);
-                if ((shift & 1) != 0) Key(0x10, true);
-                Tap(vk);
-                if ((shift & 1) != 0) Key(0x10, false);
-                if ((shift & 4) != 0) Key(0x12, false);
-                if ((shift & 2) != 0) Key(0x11, false);
+                if ((shift & 2) != 0) Key(0x11, true, layout);
+                if ((shift & 4) != 0) Key(0x12, true, layout);
+                if ((shift & 1) != 0) Key(0x10, true, layout);
+                Tap(vk, layout);
+                if ((shift & 1) != 0) Key(0x10, false, layout);
+                if ((shift & 4) != 0) Key(0x12, false, layout);
+                if ((shift & 2) != 0) Key(0x11, false, layout);
             }
             else Unicode(c);
         }
     }
 
-    private void Tap(int vk) { Key(vk, true); Key(vk, false); }
+    /// <summary>Edustalla olevan ikkunan näppäimistöasettelu (muuten tämän säikeen asettelu).</summary>
+    private static IntPtr TargetLayout()
+    {
+        var fg = GetForegroundWindow();
+        if (fg != IntPtr.Zero)
+        {
+            uint tid = GetWindowThreadProcessId(fg, out _);
+            var hkl = GetKeyboardLayout(tid);
+            if (hkl != IntPtr.Zero) return hkl;
+        }
+        return GetKeyboardLayout(0);
+    }
+
+    private void Tap(int vk, IntPtr layout) { Key(vk, true, layout); Key(vk, false, layout); }
 
     private void Unicode(char c)
     {
@@ -185,7 +215,15 @@ public sealed class InputInjector(Func<ScreenRect> rect, Action<string>? log = n
     [DllImport("user32.dll")]
     private static extern uint MapVirtualKeyW(uint code, uint mapType);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern short VkKeyScanW(char ch);
+    private static extern short VkKeyScanExW(char ch, IntPtr layout);
+    [DllImport("user32.dll")]
+    private static extern uint MapVirtualKeyExW(uint code, uint mapType, IntPtr layout);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetKeyboardLayout(uint threadId);
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 }

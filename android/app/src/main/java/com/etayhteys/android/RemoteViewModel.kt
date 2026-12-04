@@ -796,10 +796,25 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
                 in 'a'..'z' -> pressKey(c.uppercaseChar().code)
                 in 'A'..'Z' -> pressCombo(VK_SHIFT, c.code)
                 in '0'..'9' -> pressKey(c.code)
-                else -> AppLog.d("merkkiä '$c' ei voi lähettää vanhemmalle palvelimelle")
+                // suomalainen/ruotsalainen näppäimistö: Ä = OEM_7, Ö = OEM_3, Å = OEM_6
+                'ä' -> pressKey(VK_OEM_7)
+                'Ä' -> pressCombo(VK_SHIFT, VK_OEM_7)
+                'ö' -> pressKey(VK_OEM_3)
+                'Ö' -> pressCombo(VK_SHIFT, VK_OEM_3)
+                'å' -> pressKey(VK_OEM_6)
+                'Å' -> pressCombo(VK_SHIFT, VK_OEM_6)
+                else -> {
+                    AppLog.d("merkkiä '$c' ei voi lähettää vanhemmalle palvelimelle")
+                    if (!oldServerNoted) {
+                        oldServerNoted = true
+                        say("Kohdekoneen FarLink on vanhempi kuin 2.17.2: kaikki merkit eivät mene perille. Päivitä kohdekone.")
+                    }
+                }
             }
         }
     }
+
+    private var oldServerNoted = false
 
     private fun sendKey(vk: Int, down: Boolean) {
         send(JSONObject().put("type", "key").put("vk", vk).put("down", down))
@@ -909,3 +924,6 @@ const val VK_RIGHT = 0x27
 const val VK_DOWN = 0x28
 const val VK_DELETE = 0x2E
 const val VK_LWIN = 0x5B
+const val VK_OEM_3 = 0xC0
+const val VK_OEM_6 = 0xDD
+const val VK_OEM_7 = 0xDE
