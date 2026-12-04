@@ -19,6 +19,6 @@ dotnet publish "$src/Etayhteys.csproj" "${props[@]}" -p:PublishSingleFile=true -
     -p:EnableCompressionInSingleFile=true -o "$work/kannettava"
 cp "$work/kannettava/FarLink.exe" "$out/FarLink-$version.exe"
 makensis -V2 -DAppVersion="$version" -DPublishDir="$PWD/$work/kansio" -DAssetsDir="$PWD/Assets" \
-    -DInfoFile="$PWD/installer/huomio.txt" -DOutFile="$PWD/$out/FarLink-$version-asennus.exe" installer/nsis/FarLink.nsi
+    -DInfoFile="$PWD/installer/huomio.txt" -DLicenseFile="$(cd .. && pwd)/LICENSE" -DOutFile="$PWD/$out/FarLink-$version-asennus.exe" installer/nsis/FarLink.nsi
 (cd "$out" && sha256sum "FarLink-$version.exe" "FarLink-$version-asennus.exe" > SHA256SUMS.txt)
 echo "== Valmis: $out"; ls -la "$out"

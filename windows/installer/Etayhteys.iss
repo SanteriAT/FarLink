@@ -22,6 +22,7 @@ AppName={#AppName} {#AppVersion}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppName}
+AppCopyright=© 2026 Santeri Ala-Turkia. MIT-lisenssi.
 DefaultDirName={autopf}\FarLink\{#AppVersion}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -44,6 +45,8 @@ CloseApplications=yes
 RestartApplications=no
 UsedUserAreasWarning=no
 ; Näytetään ennen asennusta: lähiverkkorajaus, virtuaalinäyttöajuri ja Parsec-huomio (UTF-8 BOM)
+; MIT-lisenssi (repon juuren LICENSE) näytetään ennen huomiotekstiä
+LicenseFile=..\..\LICENSE
 InfoBeforeFile=huomio.txt
 
 [Languages]
@@ -56,6 +59,7 @@ Name: "service"; Description: "Asenna FarLink-palvelu: etäyhteys toimii myös e
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

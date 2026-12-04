@@ -2,6 +2,7 @@
 ; Linuxilla (makensis), jossa Inno Setup ei toimi. Rakennus: windows/tools/build_nsis.sh tai
 ; makensis -DAppVersion=x.y.z -DPublishDir=<dotnet publish -kansio> -DAssetsDir=..\..\Assets
 ;          -DInfoFile=..\huomio.txt -DOutFile=FarLink-x.y.z-asennus.exe FarLink.nsi
+;          (-DLicenseFile=<LICENSE>, oletus: repon juuren LICENSE)
 ; Aiemmat versiot poistetaan ennen asennusta (oletuksena kaikki; sivulla voi jättää versioita rinnakkain).
 ; Hiljainen asennus: /S (poistaa aiemmat versiot), ja ilman poistoa: /S /POISTAVANHAT=0
 Unicode true
@@ -10,6 +11,9 @@ SetCompressor /SOLID lzma
 RequestExecutionLevel admin
 
 !define AppName "FarLink"
+!ifndef LicenseFile
+  !define LicenseFile "${__FILEDIR__}\..\..\..\LICENSE"
+!endif
 !define AppExe "FarLink.exe"
 !define UninstKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\FarLink-${AppVersion}-nsis"
 !define FirewallRule "FarLink ${AppVersion} (palvelin)"
@@ -31,7 +35,7 @@ VIAddVersionKey "ProductName" "${AppName}"
 VIAddVersionKey "ProductVersion" "${AppVersion}"
 VIAddVersionKey "FileVersion" "${AppVersion}"
 VIAddVersionKey "FileDescription" "${AppName} ${AppVersion} – asennus"
-VIAddVersionKey "LegalCopyright" "© 2026"
+VIAddVersionKey "LegalCopyright" "© 2026 Santeri Ala-Turkia. MIT-lisenssi."
 
 !define MUI_ICON "${AssetsDir}\app.ico"
 !define MUI_UNICON "${AssetsDir}\app.ico"
@@ -39,6 +43,11 @@ VIAddVersionKey "LegalCopyright" "© 2026"
 !define MUI_COMPONENTSPAGE_NODESC
 
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_HEADER_TEXT "Lisenssi"
+!define MUI_PAGE_HEADER_SUBTEXT "${AppName} on julkaistu MIT-lisenssillä."
+!define MUI_LICENSEPAGE_TEXT_TOP "MIT-lisenssi (alkuperäinen englanninkielinen teksti)"
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "${AppName}ia saa käyttää, muokata ja jakaa vapaasti, kunhan tekijänoikeus- ja lisenssiteksti säilyvät mukana. Ohjelma toimitetaan sellaisenaan ilman takuuta. Jatka painamalla Hyväksyn."
+!insertmacro MUI_PAGE_LICENSE "${LicenseFile}"
 !define MUI_PAGE_HEADER_TEXT "Ennen asennusta"
 !define MUI_PAGE_HEADER_SUBTEXT "Lue nämä tiedot ennen kuin jatkat."
 !define MUI_LICENSEPAGE_TEXT_TOP "Lähiverkkokäyttö, virtuaalinäyttöajuri ja Parsec"
@@ -399,6 +408,7 @@ Section "${AppName} ${AppVersion}" SecMain
   SetRegView 64
   SetOutPath "$INSTDIR"
   File /r "${PublishDir}\*"
+  File "/oname=LICENSE.txt" "${LicenseFile}"
   WriteUninstaller "$INSTDIR\poista-asennus.exe"
   CreateShortCut "$SMPROGRAMS\${AppName}.lnk" "$INSTDIR\${AppExe}"
   WriteRegStr HKLM "${OwnerKey}" "Pikakuvakkeet" "$INSTDIR"
