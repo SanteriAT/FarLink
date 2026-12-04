@@ -144,6 +144,11 @@ public sealed class UiSettings
     public bool TrayHintShown { get; set; }
     /// <summary>Käyttöliittymän kieli (fi, en, sv, de, fr, it, es). Tyhjä = käyttöjärjestelmän kieli.</summary>
     public string? Language { get; set; }
+    /// <summary>Tarkistetaanko GitHubista kerran päivässä, onko uudempi versio julkaistu.</summary>
+    public bool CheckUpdates { get; set; } = true;
+    public DateTime? LastUpdateCheck { get; set; }
+    /// <summary>Versio, josta käyttäjä ei halua muistutusta (esim. "2.16.6").</summary>
+    public string? SkippedVersion { get; set; }
     public void Save() => Store.Save(File, this);
     public static UiSettings Load() => Store.Load<UiSettings>(File);
 }

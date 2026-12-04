@@ -94,6 +94,7 @@ public sealed partial class MainWindow : Window
             Dispatcher.BeginInvoke(() => { StartServer(quiet: true); ShowTab(tab, false); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
         Application.Current.SessionEnding += (_, _) => { closingConfirmed = true; host.Stop(); };
+        StartUpdateChecks();
     }
 
     // ------------------------------------------------------------ ilmoitusalue
