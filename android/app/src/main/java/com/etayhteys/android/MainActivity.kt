@@ -26,6 +26,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -626,7 +638,10 @@ private fun ViewerScreen(vm: RemoteViewModel) {
             controller?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
-    BackHandler { vm.endSession() }
+    var menuOpen by remember { mutableStateOf(false) }
+    var keyboardOpen by remember { mutableStateOf(false) }
+    // Takaisin-painike sulkee ensin näppäimistön ja vasta sitten yhteyden
+    BackHandler { if (keyboardOpen) keyboardOpen = false else vm.endSession() }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.sendFile(uri)
     }
@@ -651,14 +666,21 @@ private fun ViewerScreen(vm: RemoteViewModel) {
         return nx.toDouble() to ny.toDouble()
     }
 
-    Box(
+    // Näppäimistön ollessa auki etänäkymä pienenee näppäimistön yläpuolelle (koko kuva näkyy edelleen).
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .then(if (keyboardOpen) Modifier.imePadding() else Modifier),
+    ) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
             .onSizeChanged { boxSize = it }
             .pointerInput(remoteW, remoteH) {
                 detectTapGestures(
-                    onTap = { p -> toRemote(p)?.let { (x, y) -> vm.click(x, y, "left") } },
+                    onTap = { p -> menuOpen = false; toRemote(p)?.let { (x, y) -> vm.click(x, y, "left") } },
                     onLongPress = { p -> toRemote(p)?.let { (x, y) -> vm.click(x, y, "right") } },
                 )
             }
@@ -700,50 +722,140 @@ private fun ViewerScreen(vm: RemoteViewModel) {
                 modifier = Modifier.align(Alignment.Center),
             )
         }
-        // Valikko: pieni leijuva painike, josta saa tiedoston lähetyksen ja katkaisun näkyviin.
-        var menuOpen by remember { mutableStateOf(false) }
-        Column(
+
+        // Valikkopainike: pieni ja läpikuultava, ja sen voi vetää mihin kohtaan tahansa, jotta se ei peitä
+        // etäkoneen painikkeita (esim. ikkunan sulkemispainiketta). Paikka muistetaan.
+        val density = LocalDensity.current
+        val buttonPx = with(density) { MENU_BUTTON.toPx() }
+        val gapPx = with(density) { 8.dp.toPx() }
+        val freeW = (boxSize.width - buttonPx).coerceAtLeast(0f)
+        val freeH = (boxSize.height - buttonPx).coerceAtLeast(0f)
+        val buttonX = vm.menuX * freeW
+        val buttonY = vm.menuY * freeH
+        Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(12.dp),
-            horizontalAlignment = Alignment.End,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
-                    .clickable { menuOpen = !menuOpen },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(if (menuOpen) "×" else "⋯", color = Color.White, fontSize = 18.sp)
-            }
-            if (menuOpen) {
-                Spacer(Modifier.height(8.dp))
-                Column(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xCC0B0F24))
-                        .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
-                        .padding(8.dp),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    TextButton(onClick = { menuOpen = false; filePicker.launch(arrayOf("*/*")) }) {
-                        Text("Lähetä tiedosto", color = Color.White)
+                .offset { IntOffset(buttonX.roundToInt(), buttonY.roundToInt()) }
+                .size(MENU_BUTTON)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = if (menuOpen) 0.3f else 0.1f))
+                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                .pointerInput(boxSize) {
+                    detectDragGestures(onDragEnd = { vm.saveMenuPosition() }) { change, drag ->
+                        change.consume()
+                        if (freeW > 0f) vm.menuX = (vm.menuX + drag.x / freeW).coerceIn(0f, 1f)
+                        if (freeH > 0f) vm.menuY = (vm.menuY + drag.y / freeH).coerceIn(0f, 1f)
                     }
-                    TextButton(onClick = { menuOpen = false; vm.endSession() }) {
-                        Text("Katkaise", color = Color.White)
-                    }
-                    Text(
-                        vm.status,
-                        color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
                 }
+                .clickable { menuOpen = !menuOpen },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (menuOpen) "×" else "⋯", color = Color.White.copy(alpha = 0.85f), fontSize = 16.sp)
+        }
+        if (menuOpen) {
+            // Valikko painikkeen viereen näkymän sisälle: alle, jos painike on yläpuoliskolla, muuten yläpuolelle.
+            var menuSize by remember { mutableStateOf(IntSize.Zero) }
+            val menuX = (buttonX + buttonPx - menuSize.width).coerceIn(0f, (boxSize.width - menuSize.width).coerceAtLeast(0f))
+            val menuY = if (vm.menuY < 0.5f) buttonY + buttonPx + gapPx else buttonY - menuSize.height - gapPx
+            Column(
+                modifier = Modifier
+                    .offset { IntOffset(menuX.roundToInt(), menuY.coerceAtLeast(0f).roundToInt()) }
+                    .onSizeChanged { menuSize = it }
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xCC0B0F24))
+                    .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
+                    .padding(8.dp),
+                horizontalAlignment = Alignment.End,
+            ) {
+                TextButton(onClick = { menuOpen = false; keyboardOpen = !keyboardOpen }) {
+                    Text(if (keyboardOpen) "Piilota näppäimistö" else "Näppäimistö", color = Color.White)
+                }
+                TextButton(onClick = { menuOpen = false; vm.ctrlAltDel() }) {
+                    Text("Ctrl+Alt+Del", color = Color.White)
+                }
+                TextButton(onClick = { menuOpen = false; filePicker.launch(arrayOf("*/*")) }) {
+                    Text("Lähetä tiedosto", color = Color.White)
+                }
+                TextButton(onClick = { menuOpen = false; vm.endSession() }) {
+                    Text("Katkaise", color = Color.White)
+                }
+                Text(
+                    vm.status,
+                    color = Color.White.copy(alpha = 0.7f),
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
             }
         }
+    }
+    if (keyboardOpen) RemoteKeyboard(vm, onClose = { keyboardOpen = false })
+    }
+}
+
+private val MENU_BUTTON = 34.dp
+
+/** Tyhjä kenttä pitää aina nämä merkit: poistot ja kirjoitukset tunnistetaan niihin verraten. */
+private const val KEY_SENTINEL = "    "
+
+/**
+ * Näppäimistö etäkoneelle: piilotettu tekstikenttä vastaanottaa Androidin näppäimistön syötteen, ja jokainen
+ * muutos lähetetään etäkoneelle (kirjoitettu teksti ja askelpalautukset). Rivinvaihto on Enter. Alla on rivi
+ * näppäimiä, joita puhelimen näppäimistössä ei ole (Esc, Tab, Win, nuolet, Del, Ctrl+Alt+Del).
+ * Salasanatyyppinen kenttä: näppäimistö ei ehdota sanoja eikä tallenna kirjoitettua.
+ */
+@Composable
+private fun RemoteKeyboard(vm: RemoteViewModel, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var field by remember { mutableStateOf(TextFieldValue(KEY_SENTINEL, TextRange(KEY_SENTINEL.length))) }
+    LaunchedEffect(Unit) {
+        focus.requestFocus()
+        keyboard?.show()
+    }
+    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
+
+    BasicTextField(
+        value = field,
+        onValueChange = { v ->
+            val new = v.text
+            var p = 0
+            while (p < KEY_SENTINEL.length && p < new.length && KEY_SENTINEL[p] == new[p]) p++
+            val deleted = KEY_SENTINEL.length - p
+            if (deleted > 0) vm.backspace(deleted)
+            val inserted = new.substring(p)
+            if (inserted.isNotEmpty()) vm.typeText(inserted)
+            field = TextFieldValue(KEY_SENTINEL, TextRange(KEY_SENTINEL.length))
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier
+            .size(1.dp)
+            .alpha(0f)
+            .focusRequester(focus),
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xE60B0F24))
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        @Composable
+        fun KeyButton(label: String, onClick: () -> Unit) {
+            TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
+                Text(label, color = Color.White, fontSize = 14.sp)
+            }
+        }
+        KeyButton("Esc") { vm.pressKey(VK_ESCAPE) }
+        KeyButton("Tab") { vm.pressKey(VK_TAB) }
+        KeyButton("Win") { vm.pressKey(VK_LWIN) }
+        KeyButton("←") { vm.pressKey(VK_LEFT) }
+        KeyButton("↑") { vm.pressKey(VK_UP) }
+        KeyButton("↓") { vm.pressKey(VK_DOWN) }
+        KeyButton("→") { vm.pressKey(VK_RIGHT) }
+        KeyButton("Del") { vm.pressKey(VK_DELETE) }
+        KeyButton("Ctrl+Alt+Del") { vm.ctrlAltDel() }
+        KeyButton("⌨") { focus.requestFocus(); keyboard?.show() }
+        KeyButton("✕") { onClose() }
     }
 }
 

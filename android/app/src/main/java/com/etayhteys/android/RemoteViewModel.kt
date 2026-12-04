@@ -130,6 +130,14 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
 
     var themeId by mutableStateOf(prefs.getString("theme", "aurora") ?: "aurora")
 
+    /** Etänäkymän valikkopainikkeen paikka (0..1 näkymän leveydestä ja korkeudesta); käyttäjä voi vetää sitä. */
+    var menuX by mutableStateOf(prefs.getFloat("menuX", 1f))
+    var menuY by mutableStateOf(prefs.getFloat("menuY", 0.35f))
+
+    fun saveMenuPosition() {
+        prefs.edit().putFloat("menuX", menuX).putFloat("menuY", menuY).apply()
+    }
+
     init {
         applyLauncherIcon(themeId)
     }
@@ -751,6 +759,52 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // --- näppäimistö ---
+
+    /** Painaa ja vapauttaa näppäimen (Windowsin virtuaalinäppäinkoodi). */
+    fun pressKey(vk: Int) {
+        sendKey(vk, true)
+        sendKey(vk, false)
+    }
+
+    /** Näppäinyhdistelmä: painetaan järjestyksessä ja vapautetaan käänteisessä järjestyksessä. */
+    fun pressCombo(vararg vks: Int) {
+        vks.forEach { sendKey(it, true) }
+        vks.reversed().forEach { sendKey(it, false) }
+    }
+
+    /** Ctrl+Alt+Del: kohdekone avaa kirjautumisruudun tai suojausvalikon, kun se ajaa FarLink-palvelua. */
+    fun ctrlAltDel() = pressCombo(VK_CONTROL, VK_MENU, VK_DELETE)
+
+    fun backspace(count: Int) = repeat(count) { pressKey(VK_BACK) }
+
+    /**
+     * Kirjoittaa tekstin etäkoneelle. Uudempi palvelin ottaa tekstin sellaisenaan (myös ä, ö ja erikoismerkit);
+     * vanhemmalle lähetetään kirjaimet, numerot ja välilyönti näppäiminä.
+     */
+    fun typeText(text: String) {
+        if (text.isEmpty()) return
+        if (connection?.textInput == true) {
+            send(JSONObject().put("type", "text").put("text", text))
+            return
+        }
+        for (c in text) {
+            when (c) {
+                '\n' -> pressKey(VK_RETURN)
+                '\t' -> pressKey(VK_TAB)
+                ' ' -> pressKey(VK_SPACE)
+                in 'a'..'z' -> pressKey(c.uppercaseChar().code)
+                in 'A'..'Z' -> pressCombo(VK_SHIFT, c.code)
+                in '0'..'9' -> pressKey(c.code)
+                else -> AppLog.d("merkkiä '$c' ei voi lähettää vanhemmalle palvelimelle")
+            }
+        }
+    }
+
+    private fun sendKey(vk: Int, down: Boolean) {
+        send(JSONObject().put("type", "key").put("vk", vk).put("down", down))
+    }
+
     private fun send(obj: JSONObject) {
         val conn = connection ?: return
         sender.execute {
@@ -839,3 +893,19 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         sender.shutdown()
     }
 }
+
+// Windowsin virtuaalinäppäinkoodit
+const val VK_BACK = 0x08
+const val VK_TAB = 0x09
+const val VK_RETURN = 0x0D
+const val VK_SHIFT = 0x10
+const val VK_CONTROL = 0x11
+const val VK_MENU = 0x12
+const val VK_ESCAPE = 0x1B
+const val VK_SPACE = 0x20
+const val VK_LEFT = 0x25
+const val VK_UP = 0x26
+const val VK_RIGHT = 0x27
+const val VK_DOWN = 0x28
+const val VK_DELETE = 0x2E
+const val VK_LWIN = 0x5B

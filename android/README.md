@@ -18,11 +18,16 @@ Vaatimukset: Android Studio (sisältää JDK:n), Android SDK 35, minSdk 29 (Andr
 - Syötä kohdekoneen IP, portti ja salasana (sama kuin palvelimessa).
 - Lisää vähintään yksi IP-sääntö (lähde → kohde). Ilman sääntöjä yhteys estetään.
 - Ensimmäisellä yhteydellä näytetään palvelimen varmenteen sormenjälki. Vertaa sitä palvelimen näyttämään sormenjälkeen ja hyväksy.
-- Etänäytössä: napautus = vasen hiiren painike, pitkä painallus = oikea, vetäminen = hiiren liike.
-- **Katkaise** sulkee yhteyden.
+- Etänäytössä: napautus = vasen hiiren painike, pitkä painallus = oikea, vetäminen = rullaus.
+- **Valikko (⋯):** pieni läpikuultava painike. Sen voi vetää mihin kohtaan tahansa, jotta se ei peitä etäkoneen painikkeita, ja paikka muistetaan. Valikossa ovat *Näppäimistö*, *Ctrl+Alt+Del*, *Lähetä tiedosto* ja *Katkaise*.
+- **Näppäimistö:** puhelimen näppäimistöllä kirjoitettu teksti menee etäkoneelle, rivinvaihto on Enter. Näppäimistön yläpuolella on rivi näppäimiä, joita puhelimessa ei ole: Esc, Tab, Win, nuolet, Del ja Ctrl+Alt+Del. Kun palvelin on FarLink 2.17.2 tai uudempi, myös ä, ö ja erikoismerkit toimivat. Vanhempi palvelin saa kirjaimet A–Z, numerot ja välilyönnin.
+- **Ctrl+Alt+Del** ja kirjautumisruutu toimivat, kun kohdekone ajaa FarLink-palvelua (Windows-version Palvelin-välilehti).
 
-## Rajoitukset (versio 1.0)
+## Muutokset
 
-- Näppäimistö ja rullaus eivät ole vielä mukana.
+- **1.1.0:** valikkopainike on pienempi, läpikuultava ja siirrettävä. Lisäksi tulivat näppäimistö, erikoisnäppäimet ja Ctrl+Alt+Del.
+
+## Rajoitukset
+
 - Lähdeosoitetta ei voi asettaa käsin; käytetään laitteen oletusreitin osoitetta.
 - Vain IPv4.

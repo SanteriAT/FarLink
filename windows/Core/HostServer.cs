@@ -405,7 +405,8 @@ internal sealed class HostSession(HostServer server, SslStream ssl, Sender sende
         try
         {
             var r = Rect;
-            var ready = new JsonObject { ["type"] = "ready", ["width"] = r.W, ["height"] = r.H };
+            // "text": palvelin hyväksyy kirjoitetun tekstin (Unicode), esim. Androidin näppäimistöltä
+            var ready = new JsonObject { ["type"] = "ready", ["width"] = r.W, ["height"] = r.H, ["text"] = true };
             if (tiles)
             {
                 ready["features"] = Proto.FeatureArray();
@@ -445,7 +446,7 @@ internal sealed class HostSession(HostServer server, SslStream ssl, Sender sende
                     case "clip_files":
                         clipSync?.ExpectFiles(ev.Int("count", 0));
                         break;
-                    case "move" or "button" or "wheel" or "key":
+                    case "move" or "button" or "wheel" or "key" or "text":
                         injector.Handle(ev);
                         break;
                 }
