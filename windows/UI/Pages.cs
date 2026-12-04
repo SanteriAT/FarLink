@@ -134,8 +134,8 @@ public sealed partial class MainWindow
             Chip? c = null;
             c = displayChips.Add(Ui.Chip(DisplayName(d, i), () =>
             {
-                if (last.Displays.Remove(d.Device)) c!.Selected = false;
-                else { last.Displays.Add(d.Device); c!.Selected = true; }
+                if (last.Displays.Remove(d.Device)) { last.DisplayHints.Remove(d.Device); c!.Selected = false; }
+                else { last.Displays.Add(d.Device); last.DisplayHints[d.Device] = Hint(d, i); c!.Selected = true; }
             }, last.Displays.Contains(d.Device)));
             shown++;
         }
@@ -277,23 +277,48 @@ public sealed partial class MainWindow
         connectHint!.Text = Loc.F("Yhdistetään {0}:{1}…", last.Host, last.Port);
         connectHint.Foreground = Glass.B(Glass.TextDim);
 
-        // Yksi yhteys per näyttö. Ääni ja leikepöytä vain ensimmäiseen yhteyteen.
-        var plans = new List<(ConnectRequest Req, string Label)>();
-        bool first = true;
-        foreach (var dev in last.Displays.ToList())
-        {
-            int idx = targetDisplays?.FindIndex(d => d.Device == dev) ?? -1;
-            string label = idx >= 0 ? DisplayName(targetDisplays![idx], idx) : dev;
-            plans.Add((new ConnectRequest(0, 0, last.Hz, last.Fps, last.Quality, true, first && last.Audio, first && last.Clipboard, dev, User: last.User), label));
-            first = false;
-        }
-        if (last.Virtual)
-            plans.Add((new ConnectRequest(last.Width, last.Height, last.Hz, last.Fps, last.Quality, false, first && last.Audio, first && last.Clipboard, User: last.User), "Virtuaalinäyttö"));
-
         string pw = password, hostName = last.Host;
         int port = last.Port;
         try
         {
+            // Kohdekoneen näytöt haetaan ennen yhdistämistä: Windows voi vaihtaa näyttöjen laitenimiä
+            // (esim. \\.\DISPLAY1 → \\.\DISPLAY3), joten valitut näytöt tunnistetaan sijainnin ja koon perusteella.
+            if (last.Displays.Count > 0)
+            {
+                List<PhysicalDisplay>? current = null;
+                try
+                {
+                    var probe = await Task.Run(() => ClientConnection.Connect(client, hostName, port, pw,
+                        new ConnectRequest(0, 0, 60, 30, 70, ListOnly: true, User: last.User), ConfirmFingerprint));
+                    current = probe.Displays;
+                    probe.Dispose();
+                }
+                catch { /* esim. vanha palvelin: yritetään tallennetuilla nimillä, palvelin kertoo virheen */ }
+                if (current != null)
+                {
+                    targetDisplays = current;
+                    var missing = ResolveDisplays(last, current);
+                    client.Save();
+                    if (missing.Count > 0)
+                        await Error("Näyttöä ei löytynyt",
+                            Loc.F("Kohdekoneella ei enää ole kaikkia valittuja näyttöjä ({0}). Valitse näytöt uudelleen Näytöt-kohdasta.", string.Join(", ", missing)));
+                    if (last.Displays.Count == 0 && !last.Virtual) return;
+                }
+            }
+
+            // Yksi yhteys per näyttö. Ääni ja leikepöytä vain ensimmäiseen yhteyteen.
+            var plans = new List<(ConnectRequest Req, string Label)>();
+            bool first = true;
+            foreach (var dev in last.Displays.ToList())
+            {
+                int idx = targetDisplays?.FindIndex(d => d.Device == dev) ?? -1;
+                string label = idx >= 0 ? DisplayName(targetDisplays![idx], idx) : dev;
+                plans.Add((new ConnectRequest(0, 0, last.Hz, last.Fps, last.Quality, true, first && last.Audio, first && last.Clipboard, dev, User: last.User), label));
+                first = false;
+            }
+            if (last.Virtual)
+                plans.Add((new ConnectRequest(last.Width, last.Height, last.Hz, last.Fps, last.Quality, false, first && last.Audio, first && last.Clipboard, User: last.User), "Virtuaalinäyttö"));
+
             foreach (var (req, label) in plans)
             {
                 try
@@ -324,6 +349,47 @@ public sealed partial class MainWindow
             Loc.F("Ensimmäinen yhteys palvelimeen {0}. Vertaa sormenjälkeä palvelimen Palvelin-välilehdellä näkyvään:\n\n{1}\n{2}", key, fp[..47], fp[48..]),
             null, "Peruuta", "Luota palvelimeen")).GetAwaiter().GetResult() == 1;
 
+    private static DisplayHint Hint(PhysicalDisplay d, int index) =>
+        new() { X = d.Rect.X, Y = d.Rect.Y, W = d.Rect.W, H = d.Rect.H, Primary = d.Primary, Index = index };
+
+    /// <summary>
+    /// Vastaa tallennetut näyttövalinnat kohdekoneen nykyisiin näyttöihin. Laitenimi kelpaa sellaisenaan, jos se on yhä
+    /// olemassa; muuten näyttö tunnistetaan sijainnin ja koon, ensisijaisuuden, koon tai järjestyksen perusteella.
+    /// Päivittää valinnat ja tunnistetiedot. Palauttaa näytöt, joita ei löytynyt.
+    /// </summary>
+    internal static List<string> ResolveDisplays(LastConnection last, List<PhysicalDisplay> current)
+    {
+        var missing = new List<string>();
+        var result = new List<string>();
+        string? Find(Func<PhysicalDisplay, bool> pred)
+        {
+            var hits = current.Where(pred).Where(d => !result.Contains(d.Device)).ToList();
+            return hits.Count == 1 ? hits[0].Device : null; // vain yksiselitteinen osuma
+        }
+        foreach (var dev in last.Displays)
+        {
+            string? match = current.Any(d => d.Device == dev) ? dev : null;
+            if (match == null && last.DisplayHints.TryGetValue(dev, out var h))
+            {
+                var rect = new ScreenRect(h.X, h.Y, h.W, h.H);
+                match = Find(d => d.Rect == rect)
+                     ?? (h.Primary ? Find(d => d.Primary) : null)
+                     ?? Find(d => d.Rect.W == h.W && d.Rect.H == h.H)
+                     ?? (h.Index >= 0 && h.Index < current.Count && !result.Contains(current[h.Index].Device) ? current[h.Index].Device : null);
+            }
+            if (match == null && current.Count == 1) match = current[0].Device; // kohdekoneella on vain yksi näyttö
+            if (match == null) { missing.Add(dev); continue; }
+            if (!result.Contains(match)) result.Add(match);
+        }
+        last.Displays = result;
+        last.DisplayHints = result.ToDictionary(dev => dev, dev =>
+        {
+            int i = current.FindIndex(d => d.Device == dev);
+            return Hint(current[i], i);
+        });
+        return missing;
+    }
+
     private static string DisplayName(PhysicalDisplay d, int i) =>
         Loc.F("Näyttö {0} · {1}×{2}{3}", i + 1, d.Rect.W, d.Rect.H, d.Primary ? Loc.T(" (ensisijainen)") : "");
 
@@ -341,6 +407,8 @@ public sealed partial class MainWindow
                 new ConnectRequest(0, 0, 60, 30, 70, ListOnly: true, User: last.User), ConfirmFingerprint));
             targetDisplays = probe.Displays ?? new();
             probe.Dispose();
+            ResolveDisplays(last, targetDisplays); // valinnat säilyvät, vaikka laitenimet olisivat vaihtuneet
+            client.Save();
         }
         catch (Exception e)
         {

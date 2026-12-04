@@ -12,6 +12,11 @@ Versiot käyttävät samoja asetuksia (`%APPDATA%\Etayhteys`), joten säännöt,
 
 Uusi versio: nosta `<Version>` tiedostossa `Etayhteys.csproj`, kirjaa muutokset tähän tiedostoon ja aja `build.ps1`. Skripti ei korvaa jo rakennettua versiota.
 
+## 2.17.1 – 04.12.2026
+- Etäikkunan yhteyspalkki ei enää peitä etäkoneen yläreunaa. Aiemmin palkki tuli näkyviin aina, kun hiiri vietiin ikkunan yläreunaan, ja esti esimerkiksi selaimen välilehtipainikkeiden käytön. Nyt reunassa on vain pieni kahva (• • •). Palkki avautuu kahvaa napsauttamalla ja sulkeutuu, kun hiiri poistuu palkilta tai etänäkymää napsautetaan. Kahvan voi vetää mihin kohtaan tahansa ylä- tai alareunassa, ja paikka muistetaan (`viewer.json`).
+- Yhteyspalkki on lyhyempi: painikkeet *Ctrl+Alt+Del*, *Tiedosto…*, *Koko näyttö* ja *Katkaise*. Tilatieto lyhennetään tarvittaessa. Ilmoitukset, kuten vastaanotettu tiedosto, avaavat palkin hetkeksi.
+- Korjaus: kohdekoneen oman näytön yhteys epäonnistui ilmoituksella *Kohdekoneen näyttöä ei löydy*, kun Windows oli vaihtanut näytön laitenimen (esim. `\\.\DISPLAY1` → `\\.\DISPLAY3`). Asiakas hakee nyt kohdekoneen näytöt ennen yhdistämistä ja tunnistaa valitut näytöt sijainnin ja koon, ensisijaisuuden tai järjestyksen perusteella. Valinnat päivittyvät uusiin nimiin. Jos näyttöä ei löydy, asiakas pyytää valitsemaan sen uudelleen eikä yritä turhaan. Palvelin jakaa ainoan näyttönsä, vaikka pyydetty nimi olisi vanha.
+
 ## 2.17.0 – 04.12.2026
 - **Päivitysten tarkistus GitHubista.** Ohjelma tarkistaa käynnistyessään ja kerran päivässä, onko GitHubissa (SanteriAT/FarLink) julkaistu uudempi versio. Esijulkaisut ja luonnokset ohitetaan. Kun uusi versio löytyy, ohjelma näyttää julkaisun tiedot ja vaihtoehdot *Myöhemmin*, *Ohita tämä versio*, *Näytä julkaisu* ja *Asenna päivitys*. Jos ohjelma on piilotettuna ilmoitusalueella, se näyttää Windowsin ilmoituksen.
 - *Asenna päivitys* lataa julkaisun asennusohjelman ja tarkistaa sen SHA256-tarkistussumman julkaisun `.sha256`- tai `SHA256SUMS.txt`-tiedostosta. Sen jälkeen se käynnistää asennusohjelman (järjestelmänvalvojan kehote) ja sulkee ohjelman. Ilman täsmäävää tarkistussummaa asennusohjelmaa ei ajeta. Kannettavassa versiossa tarjotaan julkaisusivua.

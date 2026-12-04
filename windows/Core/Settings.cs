@@ -95,12 +95,29 @@ public sealed class LastConnection
     public bool Virtual { get; set; } = true;
     /// <summary>Kohdekoneen fyysisten näyttöjen laitenimet (esim. \\.\DISPLAY2), joiden jaetaan omiin ikkunoihinsa.</summary>
     public List<string> Displays { get; set; } = new();
+    /// <summary>
+    /// Valittujen näyttöjen sijainti, koko, ensisijaisuus ja järjestys laitenimen mukaan. Windows voi vaihtaa
+    /// laitenimiä (esim. uudelleenkäynnistyksessä), joten näyttö tunnistetaan näiden avulla uudelleen.
+    /// </summary>
+    public Dictionary<string, DisplayHint> DisplayHints { get; set; } = new();
     /// <summary>Käyttäjätunnus palvelimella (tyhjä = oletussalasana).</summary>
     public string User { get; set; } = "";
     /// <summary>Kuuntele kohdekoneen ääni tässä koneessa.</summary>
     public bool Audio { get; set; } = true;
     /// <summary>Synkronoi leikepöytä kohdekoneen kanssa.</summary>
     public bool Clipboard { get; set; } = true;
+}
+
+/// <summary>Kohdekoneen näytön tunnistetiedot laitenimen vaihtumisen varalle.</summary>
+public sealed class DisplayHint
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int W { get; set; }
+    public int H { get; set; }
+    public bool Primary { get; set; }
+    /// <summary>Järjestys vasemmalta oikealle (0 = vasemmanpuoleisin).</summary>
+    public int Index { get; set; } = -1;
 }
 
 /// <summary>Nimetty yhteysasetus, esim. "Toimisto".</summary>
@@ -132,6 +149,18 @@ public sealed class WindowPlacement
     public int Right { get; set; }
     public int Bottom { get; set; }
     public bool Maximized { get; set; }
+}
+
+/// <summary>Etäikkunan yhteyspalkin paikka (oma tiedosto, ettei pääikkunan asetusten tallennus korvaa sitä).</summary>
+public sealed class ViewerSettings
+{
+    public const string File = "viewer.json";
+    /// <summary>Kahvan vaakasijainti ikkunan leveydestä (0 = vasen reuna, 1 = oikea reuna).</summary>
+    public double BarX { get; set; } = 0.5;
+    /// <summary>Kahva ikkunan alareunassa (muuten yläreunassa).</summary>
+    public bool BarBottom { get; set; }
+    public void Save() => Store.Save(File, this);
+    public static ViewerSettings Load() => Store.Load<ViewerSettings>(File);
 }
 
 public sealed class UiSettings

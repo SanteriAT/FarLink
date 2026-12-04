@@ -247,8 +247,15 @@ public sealed class HostServer
                     sender.SendJson(Error(Loc.T("Käyttäjällä ei ole oikeutta jakaa kohdekoneen näyttöä. Kysy ylläpitäjältä tai valitse virtuaalinäyttö.")));
                     return;
                 }
-                var found = Displays.Physical().Cast<PhysicalDisplay?>()
+                var all = Displays.Physical();
+                var found = all.Cast<PhysicalDisplay?>()
                     .FirstOrDefault(d => device == null ? d!.Value.Primary : d!.Value.Device == device);
+                if (found == null && all.Count == 1)
+                {
+                    // Windows voi vaihtaa näyttöjen laitenimiä: ainoa näyttö on yksiselitteinen
+                    L(Loc.F("Näyttöä {0} ei löytynyt; jaetaan ainoa näyttö {1}", device, all[0].Device));
+                    found = all[0];
+                }
                 if (found is not { } fd)
                 {
                     sender.SendJson(Error(Loc.T("Kohdekoneen näyttöä ei löydy. Päivitä näyttöluettelo ja yritä uudelleen.")));
