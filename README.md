@@ -134,3 +134,7 @@ Etäikkunassa **F11** vaihtaa koko näytön tilaan. Ikkunaa voi skaalata vapaast
 | `etayhteys/security.py` | TLS-varmenne, sormenjäljet, tunnistautuminen |
 | `etayhteys/inputinject.py` | hiiri/näppäimistö (SendInput) |
 | `etayhteys/protocol.py` | viestikehykset |
+
+## Lisenssi
+
+FarLink on julkaistu [MIT-lisenssillä](LICENSE).
